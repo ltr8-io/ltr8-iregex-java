@@ -1,8 +1,43 @@
-# ltr8-regex — RFC 9485 I-Regexp
+# ltr8-iregex — RFC 9485 I-Regexp
 
-A Thompson-NFA/Pike-VM matcher (linear time, no backtracking). Depends on nothing and knows nothing of TSON. Never
-delegate to `java.util.regex` — it is a laxer superset and not ReDoS-safe.
-Outstanding work is in this directory's `BACKLOG.md`, not the root one.
+A Java library, `io.ltr8.iregex`: `IRegexParser` reads a pattern into a tree, and `NfaProgram` compiles the tree and
+matches whole strings against it without backtracking. It depends on nothing. Never delegate to `java.util.regex`:
+it is a laxer superset and not ReDoS-safe.
+
+`README.md` is the account a consumer reads. `BACKLOG.md` is the outstanding work and nothing else: an item that
+ships comes out entirely.
+
+The library was developed as the module `ltr8-regex` of the TSON Java implementation. A commit imported from there
+carries an `Imported-from:` trailer naming the original, and the issue and pull-request numbers in its message are
+that repository's (`litterat/ltr8-io-tson-java#N`).
+
+## Build
+
+```
+./gradlew build                  # compiles, generates the Javadoc (doclint) and runs the tests
+./gradlew test --tests "io.ltr8.iregex.RefusalPositionTest"
+./gradlew publishToMavenLocal
+scripts/check-line-length.sh     # lines this working tree adds over 125 characters
+```
+
+The build compiles for Java 21 on whichever JDK runs it. The tests run on that JDK, so a change is tested on Java 21
+and on the latest by running the build under each (`JAVA_HOME`).
+
+## Conventions
+
+- Java 21, and no runtime dependency; JUnit (Jupiter) for tests only.
+- **A comment says why, never what.** The code says what it does and a test's name says what must hold. A comment
+  earns its place with the invariant a reader would break or the reason the obvious alternative is wrong. Present
+  tense, current contract: no dates, no "used to", no "no longer". An edit deletes the comments it makes untrue.
+- Public API (`IRegex`, `IRegexSyntaxException`) is the one place a comment says what: what a caller may pass and what
+  comes back. Javadoc and the README describe RFC 9485 in words that read without the RFC, with no section numbers.
+- A behaviour is pinned by a test that asserts results exactly, and a fix's test is shown to fail without the fix.
+- Lines are at most 125 characters, comments and code.
+- No literal control, BOM, NEL, LS or PS character and no lone surrogate in source or tests: `\uXXXX` escapes.
+
+## Invariants
+
+Each is easy to break silently; the test that holds it is named.
 
 - `\p{..}` is answered by the running JDK (`Character.getType`) unless the caller passes a source of categories in
   its constants: choosing a Java version chooses the Unicode version. The module carries no category table and
@@ -37,4 +72,4 @@ Outstanding work is in this directory's `BACKLOG.md`, not the root one.
   matched by thread lists allocates 16 bytes an instruction on each call, and that stands: growing the arrays with
   what a match reaches was measured at three times the worst case's time (0.48 to 1.5 seconds per 1,000 characters
   at the limit), and a match of such a program already costs a step an instruction for each character.
-- Java 21: no language feature or API newer than 21, though the build here compiles for 25.
+- Java 21: no language feature or API newer than 21. The build compiles with `--release 21`, which enforces it.

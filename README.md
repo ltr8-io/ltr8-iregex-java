@@ -1,6 +1,6 @@
-# ltr8-regex
+# ltr8-iregex
 
-ltr8-regex is a Java implementation of I-Regexp, the interoperable regular expression format of
+ltr8-iregex is a Java implementation of I-Regexp, the interoperable regular expression format of
 [RFC 9485](https://www.rfc-editor.org/rfc/rfc9485). It parses a pattern against the RFC's grammar and tests whether
 a whole string matches it.
 
@@ -16,10 +16,10 @@ search within a string, capture groups or replace text.
 
 ## Requirements
 
-- Java 25.
+- Java 21 or later.
 - JPMS module `io.ltr8.iregex`, exporting the package `io.ltr8.iregex`.
 - No dependencies.
-- Maven coordinates `io.ltr8:ltr8-regex`.
+- Maven coordinates `io.ltr8:ltr8-iregex`. No version is published yet; see [Building](#building).
 
 ## A first look
 
@@ -223,6 +223,16 @@ point and the answer.
 - **A lone surrogate in the input matches nothing**, and one in a pattern is refused: RFC 9485's grammar admits only
   scalar values.
 - **`null` is refused** with a `NullPointerException` naming the argument.
+
+## Building
+
+```
+./gradlew build                  # compiles, generates the Javadoc and runs the tests
+./gradlew publishToMavenLocal    # installs io.ltr8:ltr8-iregex:0.1.0-SNAPSHOT in ~/.m2
+```
+
+The build compiles for Java 21 on whichever JDK runs it, 21 or later, and the tests run on that JDK. To test on
+another, run the build with `JAVA_HOME` set to it.
 
 ## Licence
 

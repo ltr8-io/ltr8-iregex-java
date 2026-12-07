@@ -1,28 +1,28 @@
-# Backlog — ltr8-regex
+# Backlog — ltr8-iregex
 
-Outstanding work on the I-Regexp engine and nothing else: every entry is something someone could pick up. An item
-that ships comes out entirely, and a won't-do is not an entry.
+Outstanding work on the library and nothing else: every entry is something someone could pick up. An item that ships
+comes out entirely, and a won't-do is not an entry.
 
-Both sections are what stands between the module and its first release as a library of its own: the rulings its
-owner has to make, then the work, in the order it is best done.
+Both sections are what stands between the library and its first release: the rulings its owner has to make, then the
+work, in the order it is best done.
 
 ## Rulings needed before the first release
 
 Each is a choice the first release fixes. A ruling takes its entry out, and what it asks for joins the work below.
 
-- [ ] **The first release's version, coordinates and home.** The version here is the TSON revision's
-  (`0.40.0-SNAPSHOT`), which says nothing about this library. To settle: its own version; whether the artifact
-  takes the name of the module and the package, which are `io.ltr8.iregex` (javac lints the digit ending `ltr8`)
-  while the artifact is `io.ltr8:ltr8-regex`; the repository's name and organisation; and where it publishes (Maven
-  Central asks for signed artifacts and a POM naming scm and developers).
+- [ ] **The first release's version and home.** The version is a placeholder, `0.1.0-SNAPSHOT`, and the artifact is
+  `io.ltr8:ltr8-iregex`, named as the module and the package are. To settle: the version of the first release; the
+  GitHub organisation and repository, which the POM's `url` and `scm` wait on; and where it publishes (Maven Central
+  asks for signed artifacts and a POM naming scm and developers).
 
 ## Work before the first release, in order
 
-- [ ] **Build for Java 21.** The source compiles unchanged with `javac --release 21`, main and tests, and the build
-  here compiles every module for 25. The module's tests pass on a Java 21 runtime when its toolchain is set to 21
-  from outside the build; what is left is a build that compiles it for 21 itself.
-- [ ] **Stand the module up in its own repository.** A build of its own (the Gradle wrapper, `java-library`,
-  `maven-publish` carrying what the chosen repository asks for, compiled for Java 21) and CI on Java 21 and 25. The
-  TSON implementation then takes it as a published dependency: `tson-atom` and `tson-schema` use it,
-  `tson-compiler` declares it and uses no symbol of it, and that repository's `settings.gradle.kts`, `CLAUDE.md`
-  ("no external runtime dependencies", the module table) and `design/modules.md` change with the move.
+- [ ] **Nothing builds a push or a pull request.** A workflow that runs `./gradlew build` on Java 21, the baseline,
+  and on the latest Java, whose Unicode data the category tests must also hold on.
+- [ ] **The jar carries no licence.** `LICENSE` and the IETF Trust's notice for the ABNF `IRegexParser` quotes are in
+  the sources and the README, and the binary jar holds neither. Put both under `META-INF`.
+- [ ] **Publishing.** The build publishes to the local Maven repository only. Add what the chosen repository asks for
+  once the ruling above is made: signing, and a POM naming the url, the scm and the developers.
+- [ ] **The TSON implementation holds a second copy.** `litterat/ltr8-io-tson-java` still builds this library as its
+  module `ltr8-regex`, used by its `tson-atom` and `tson-schema`, so a change made in one place is missing from the
+  other. When a version is published, that repository takes the dependency and drops the module.
