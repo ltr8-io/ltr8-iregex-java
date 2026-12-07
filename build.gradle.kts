@@ -1,10 +1,11 @@
 plugins {
     id("java-library")
     id("maven-publish")
+    id("signing")
 }
 
 group = "io.ltr8"
-version = "0.1.0-SNAPSHOT"
+version = "1.0.0-SNAPSHOT"
 
 repositories {
     mavenCentral()
@@ -41,8 +42,24 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
-// No remote repository: `publishToMavenLocal` is what a consuming build needs until a release is decided.
+// Each jar is redistributed on its own, the sources and the Javadoc too, so each carries the terms it is under.
+tasks.withType<Jar> {
+    metaInf {
+        from("LICENSE", "NOTICE")
+    }
+}
+
+// Maven Central takes a release as one archive laid out as a Maven repository, uploaded whole. This directory is that
+// layout, so the release is published here and zipped rather than sent to a remote repository.
+val centralStaging = layout.buildDirectory.dir("central-staging")
+
 publishing {
+    repositories {
+        maven {
+            name = "centralStaging"
+            url = uri(centralStaging)
+        }
+    }
     publications {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
@@ -51,13 +68,74 @@ publishing {
                 description.set(
                     "An implementation of I-Regexp (RFC 9485): parse a pattern and match whole strings in linear time"
                 )
+                url.set("https://github.com/ltr8-io/ltr8-iregex-java")
                 licenses {
                     license {
                         name.set("The Apache License, Version 2.0")
                         url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
                     }
                 }
+                developers {
+                    developer {
+                        name.set("David Ryan")
+                        email.set("oobles@users.noreply.github.com")
+                        organization.set("Litterat Pty Ltd")
+                        organizationUrl.set("https://litterat.io/")
+                    }
+                }
+                scm {
+                    url.set("https://github.com/ltr8-io/ltr8-iregex-java")
+                    connection.set("scm:git:https://github.com/ltr8-io/ltr8-iregex-java.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/ltr8-io/ltr8-iregex-java.git")
+                }
             }
         }
+    }
+}
+
+signing {
+    // A key passed as a property (ORG_GRADLE_PROJECT_signingKey, ascii-armoured) serves a machine with no keyring;
+    // without one the signer is the gpg on the path, so a private key need not leave its keyring.
+    val signingKey = providers.gradleProperty("signingKey")
+    if (signingKey.isPresent) {
+        // A key with no passphrase is given the empty one: Gradle configures no signer at all for a null.
+        useInMemoryPgpKeys(signingKey.get(), providers.gradleProperty("signingPassword").getOrElse(""))
+    } else {
+        useGpgCmd()
+    }
+    sign(publishing.publications["mavenJava"])
+}
+
+// Only Maven Central asks for signatures. Signing whenever a publication is published would make
+// `publishToMavenLocal` need a key, on a contributor's machine and in CI.
+tasks.withType<Sign>().configureEach {
+    onlyIf("only the bundle for Maven Central is signed") { gradle.taskGraph.hasTask(":centralBundle") }
+}
+
+val emptyCentralStaging = tasks.register<Delete>("emptyCentralStaging") {
+    delete(centralStaging)
+}
+
+// The bundle is everything in the directory, so a version published there earlier would ride along with this one.
+tasks.named("publishMavenJavaPublicationToCentralStagingRepository") {
+    dependsOn(emptyCentralStaging)
+}
+
+tasks.register<Zip>("centralBundle") {
+    group = "publishing"
+    description = "Builds the signed archive of this version that Maven Central takes as an upload."
+    dependsOn("publishMavenJavaPublicationToCentralStagingRepository")
+    from(centralStaging)
+    // The index of a repository's versions, which Maven Central keeps itself.
+    exclude("**/maven-metadata.xml*")
+    destinationDirectory.set(layout.buildDirectory.dir("central"))
+    archiveClassifier.set("central-bundle")
+}
+
+// Maven Central refuses a snapshot only once it is uploaded. Refusing here, before any task runs, keeps a signature
+// from being made over a version that is not a release.
+gradle.taskGraph.whenReady {
+    if (hasTask(":centralBundle") && version.toString().endsWith("-SNAPSHOT")) {
+        throw GradleException("$version is a snapshot: Maven Central takes releases only")
     }
 }
