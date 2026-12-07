@@ -59,8 +59,7 @@ gh run watch <id> --exit-status        # never piped: a pipe reports the last co
 gh run view <id> --json headSha,status,conclusion
 ```
 
-Report the PR link and the conclusion for that SHA. Then stop. A PR opened while the repository has no workflow
-(`BACKLOG.md`) says so, and carries the local results of step 1.1 for both Javas in its place.
+Report the PR link and the conclusion for that SHA. Then stop.
 
 ## 4. On the user's word to merge
 

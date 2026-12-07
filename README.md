@@ -228,11 +228,18 @@ point and the answer.
 
 ```
 ./gradlew build                  # compiles, generates the Javadoc and runs the tests
-./gradlew publishToMavenLocal    # installs io.ltr8:ltr8-iregex:0.1.0-SNAPSHOT in ~/.m2
+./gradlew publishToMavenLocal    # installs io.ltr8:ltr8-iregex:1.0.0-SNAPSHOT in ~/.m2
 ```
 
 The build compiles for Java 21 on whichever JDK runs it, 21 or later, and the tests run on that JDK. To test on
 another, run the build with `JAVA_HOME` set to it.
+
+## Origin
+
+ltr8-iregex was written for [TSON](https://tson.io) (Typed Schema Object Notation), whose schemas constrain text with
+I-Regexp patterns. It was developed as the module `ltr8-regex` of TSON's Java implementation,
+[litterat/ltr8-io-tson-java](https://github.com/litterat/ltr8-io-tson-java), and moved here with its history because
+it knows nothing of TSON and is useful without it.
 
 ## Licence
 
@@ -246,3 +253,6 @@ productions from its section 3. Those productions carry the RFC's own terms:
 > Redistribution and use in source and binary forms, with or without modification, is permitted pursuant to, and
 > subject to the license terms contained in, the Revised BSD License set forth in Section 4.c of the IETF Trust's
 > Legal Provisions Relating to IETF Documents (https://trustee.ietf.org/license-info).
+
+[NOTICE](NOTICE) holds that notice, and each jar the build makes carries it and the licence as `META-INF/NOTICE` and
+`META-INF/LICENSE`.

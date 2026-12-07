@@ -16,7 +16,7 @@ that repository's (`litterat/ltr8-io-tson-java#N`).
 ```
 ./gradlew build                  # compiles, generates the Javadoc (doclint) and runs the tests
 ./gradlew test --tests "io.ltr8.iregex.RefusalPositionTest"
-./gradlew publishToMavenLocal
+./gradlew publishToMavenLocal    # unsigned, and needs no key
 scripts/check-line-length.sh     # lines this working tree adds over 125 characters
 ```
 
@@ -36,6 +36,23 @@ Code work follows the `/shipit` skill (`.claude/skills/shipit`): issue, branch o
 commit, and a merge commit on the owner's word. Two stops hold on every change: before each commit, and at the open
 PR. A merge is never unprompted, and the word to merge one PR is not the word for the next. A small change to prose
 alone commits to `main` when the owner says to commit.
+
+## Releasing
+
+A release goes to Maven Central as one signed archive, and once published it is permanent: no step here is taken
+without the owner's word for that version. Only Gradle's own plugins take part; the upload is `curl`.
+
+1. A change through `/shipit` sets `version` in `build.gradle.kts` to the release, and its merge commit is tagged
+   `v<version>`.
+2. `./gradlew centralBundle`, on that tag, makes `build/central/ltr8-iregex-<version>-central-bundle.zip`: the jars,
+   the POM and the module metadata, each with its signature and checksums. It refuses a snapshot. The signer is the
+   `gpg` on the path, with its default key or the one `signing.gnupg.keyName` names in `~/.gradle/gradle.properties`.
+   A machine with no keyring passes the private key, ascii-armoured, in `ORG_GRADLE_PROJECT_signingKey` and its
+   passphrase in `ORG_GRADLE_PROJECT_signingPassword`.
+3. `scripts/upload-central-bundle.sh <the zip>` uploads it, with a Central Portal user token in
+   `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD`. Maven Central validates the bundle and holds it.
+4. The owner publishes the held deployment in the Central Portal. Nothing else publishes it.
+5. A change sets `version` to the next snapshot, and the README's coordinates name the version released.
 
 ## Conventions
 
