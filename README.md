@@ -19,7 +19,19 @@ search within a string, capture groups or replace text.
 - Java 21 or later.
 - JPMS module `io.ltr8.iregex`, exporting the package `io.ltr8.iregex`.
 - No dependencies.
-- Maven coordinates `io.ltr8:ltr8-iregex`. No version is published yet; see [Building](#building).
+- Maven coordinates `io.ltr8:ltr8-iregex:1.0.0`, on Maven Central:
+
+  ```kotlin
+  implementation("io.ltr8:ltr8-iregex:1.0.0")
+  ```
+
+  ```xml
+  <dependency>
+      <groupId>io.ltr8</groupId>
+      <artifactId>ltr8-iregex</artifactId>
+      <version>1.0.0</version>
+  </dependency>
+  ```
 
 ## A first look
 
@@ -229,7 +241,7 @@ point and the answer.
 
 ```
 ./gradlew build                  # compiles, generates the Javadoc and runs the tests
-./gradlew publishToMavenLocal    # installs io.ltr8:ltr8-iregex:1.0.0 in ~/.m2
+./gradlew publishToMavenLocal    # installs io.ltr8:ltr8-iregex:1.0.1-SNAPSHOT in ~/.m2
 ```
 
 The build compiles for Java 21 on whichever JDK runs it, 21 or later, and the tests run on that JDK. To test on
