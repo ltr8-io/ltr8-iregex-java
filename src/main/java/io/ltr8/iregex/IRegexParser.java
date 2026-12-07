@@ -193,7 +193,7 @@ final class IRegexParser {
             advance();
         }
         expect('}', start);
-        return new CategoryEscape(category(name.toString(), start), complement, start);
+        return new CategoryEscape(category(name.toString(), complement, start), complement, start);
     }
 
     /** {@code charClassExpr = "[" [ "^" ] ( "-" / CCE1 ) *CCE1 [ "-" ] "]"} */
@@ -374,14 +374,14 @@ final class IRegexParser {
         return c >= '0' && c <= '9';
     }
 
-    private RegexCategory category(String name, int start) {
+    private RegexCategory category(String name, boolean complement, int start) {
         try {
             return RegexCategory.valueOf(name);
         } catch (IllegalArgumentException e) {
             boolean cut = name.codePointCount(0, name.length()) > CATEGORY_NAME_SHOWN;
             String shown = cut ? name.substring(0, name.offsetByCodePoints(0, CATEGORY_NAME_SHOWN)) + "..." : name;
-            throw error("'\\p{" + IRegexSyntaxException.show(shown) + "}' is not a valid I-Regexp Unicode category",
-                    start);
+            throw error("'\\" + (complement ? 'P' : 'p') + "{" + IRegexSyntaxException.show(shown)
+                    + "}' is not a valid I-Regexp Unicode category", start);
         }
     }
 

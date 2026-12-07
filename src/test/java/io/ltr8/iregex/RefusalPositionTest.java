@@ -49,6 +49,8 @@ class RefusalPositionTest {
                 arguments("[\\p{L]", "expected '}'", 1),
                 arguments("\\p{IsGreek}", "'\\p{IsGreek}' is not a valid I-Regexp Unicode category", 0),
                 arguments("[a\\p{Foo}]", "'\\p{Foo}' is not a valid I-Regexp Unicode category", 2),
+                arguments("\\P{Foo}", "'\\P{Foo}' is not a valid I-Regexp Unicode category", 0),
+                arguments("[a\\P{Foo}]", "'\\P{Foo}' is not a valid I-Regexp Unicode category", 2),
                 arguments("[a", "unterminated character class", 0),
                 arguments("[", "unterminated character class", 0),
                 arguments("x[a-", "unterminated character class", 1),
