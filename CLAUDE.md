@@ -23,6 +23,20 @@ scripts/check-line-length.sh     # lines this working tree adds over 125 charact
 The build compiles for Java 21 on whichever JDK runs it. The tests run on that JDK, so a change is tested on Java 21
 and on the latest by running the build under each (`JAVA_HOME`).
 
+JDKs on the development machine are installed with SDKMAN, one directory a version under
+`~/.sdkman/candidates/java/` (list it for what is there): `JAVA_HOME=~/.sdkman/candidates/java/<version> ./gradlew build`.
+
+`harness/` holds programs that are no part of the build: the benchmarks behind the README's time and allocation
+figures, and probes that check the parser against an independent reading of the grammar and the matcher against
+`java.util.regex`. `harness/README.md` says how to run each.
+
+## Shipping a change
+
+Code work follows the `/shipit` skill (`.claude/skills/shipit`): issue, branch off `main`, PR, CI green for the head
+commit, and a merge commit on the owner's word. Two stops hold on every change: before each commit, and at the open
+PR. A merge is never unprompted, and the word to merge one PR is not the word for the next. A small change to prose
+alone commits to `main` when the owner says to commit.
+
 ## Conventions
 
 - Java 21, and no runtime dependency; JUnit (Jupiter) for tests only.
