@@ -43,8 +43,9 @@ public final class IRegexSyntaxException extends RuntimeException {
      * {@code '\d' is not a valid I-Regexp escape (at position 0 in "\d{4}")}. It can be logged whatever the pattern:
      * a pattern longer than 64 code points is shown as the 64 around the position refused, each end cut off marked
      * {@code ...}, and a control character (U+0000 to U+001F and U+007F to U+009F), a line or paragraph separator
-     * (U+2028, U+2029) or a lone surrogate is shown, here and in the description, as {@code \}{@code uXXXX}, its code
-     * in four hexadecimal digits. The message is for reading; {@link #pattern()} is the pattern exactly as passed.
+     * (U+2028, U+2029), a bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E and U+2066 to U+2069) or a
+     * lone surrogate is shown, here and in the description, as {@code \}{@code uXXXX}, its code in four hexadecimal
+     * digits. The message is for reading; {@link #pattern()} is the pattern exactly as passed.
      */
     @Override
     public String getMessage() {
@@ -74,7 +75,7 @@ public final class IRegexSyntaxException extends RuntimeException {
         return position;
     }
 
-    /** {@code text} with each code point that could break or forge a line of a log shown as its escape. */
+    /** {@code text} with each code point that could break, forge or reorder a line of a log shown as its escape. */
     static String show(String text) {
         StringBuilder out = new StringBuilder(text.length());
         text.codePoints().forEach(c -> show(c, out));
@@ -82,12 +83,20 @@ public final class IRegexSyntaxException extends RuntimeException {
     }
 
     private static void show(int c, StringBuilder out) {
-        if (c < 0x20 || (c >= 0x7F && c <= 0x9F) || c == 0x2028 || c == 0x2029
+        if (c < 0x20 || (c >= 0x7F && c <= 0x9F) || c == 0x2028 || c == 0x2029 || isBidiControl(c)
                 || (c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE)) {
             out.append(String.format("\\u%04X", c));
         } else {
             out.appendCodePoint(c);
         }
+    }
+
+    /**
+     * Whether {@code c} has Unicode's Bidi_Control property. Each such code point is invisible and changes the order
+     * in which a terminal or a log viewer displays the text about it, the rest of the message included.
+     */
+    private static boolean isBidiControl(int c) {
+        return c == 0x061C || c == 0x200E || c == 0x200F || (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069);
     }
 
     private static String excerpt(String pattern, int position) {

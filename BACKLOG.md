@@ -9,10 +9,3 @@ comes out entirely, and a won't-do is not an entry.
   (`CLAUDE.md`, Releasing), and neither has met Maven Central. The first release, 1.0.0 of `io.ltr8:ltr8-iregex`,
   waits on three things of its owner's: the namespace `io.ltr8` verified on the Central Portal, a signing key whose
   public half is on a keyserver, and a Portal user token.
-
-## Defects
-
-- [ ] **A message shows bidirectional controls raw.** `IRegexSyntaxException.getMessage()` escapes the control
-  characters and the line separators of the pattern it quotes, and leaves U+202A to U+202E, U+2066 to U+2069, U+200E,
-  U+200F and U+061C as they are, so a pattern can reorder how its own refusal reads in a log or a terminal. Escape
-  them as the controls are, in `IRegexSyntaxException.show`.
