@@ -44,19 +44,3 @@ of two builds can be put side by side. `Grid` holds the patterns and inputs they
 
 A timing is a statement about one machine on one day. Compare two builds in the same session, several JVMs each, and
 report the spread with the figure.
-
-## Matchers that lost (`variants/`)
-
-Three ways of matching that were measured and not adopted, as patches to `NfaProgram` and its tests. Each applies to
-the commit imported from `litterat/ltr8-io-tson-java@e398461a`, where the package was still `io.ltr8.regex`:
-
-```
-git worktree add ../iregex-variant "$(git log --format=%H --grep='@e398461a' main)"
-cd ../iregex-variant && git apply ../ltr8-iregex-java/harness/variants/variant-A.patch
-```
-
-| Patch | The idea | Why it lost |
-|---|---|---|
-| `variant-A` | Thread lists and closure stack that grow with what a match reaches | A program at the limit took about three times as long: 0.48 to 1.5 seconds per 1,000 characters |
-| `variant-B` | Scratch arrays kept by each platform thread, with a busy mark for a match within a match | Five invariants to hold (re-entrancy, a source that throws, virtual threads, class unloading, retained heap) for what matching by sets of bits gives small patterns with none |
-| `variant-Bnaive` | The same without the busy mark | A category source that matches on the same thread fails with `ArrayIndexOutOfBoundsException`; `ReentrantMatchTest` is the test it fails |
