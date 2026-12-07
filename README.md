@@ -190,8 +190,9 @@ point and the answer.
   `description()` is the reason alone; `getMessage()` adds the position and the pattern.
 - **A refusal's message can be logged whatever the pattern.** `getMessage()` shows a pattern longer than 64 code
   points as the 64 around the position refused, each end cut off marked `...`, and shows a control character
-  (U+0000 to U+001F, U+007F to U+009F), U+2028, U+2029 or a lone surrogate as `\uXXXX`, in the pattern and in the
-  description alike, so a pattern cannot break or forge a line of a log. `pattern()` is the pattern exactly as passed:
+  (U+0000 to U+001F, U+007F to U+009F), U+2028, U+2029, a bidirectional control (U+061C, U+200E, U+200F, U+202A to
+  U+202E, U+2066 to U+2069) or a lone surrogate as `\uXXXX`, in the pattern and in the description alike, so a
+  pattern cannot break, forge or reorder a line of a log. `pattern()` is the pattern exactly as passed:
 
   ```java
   try {

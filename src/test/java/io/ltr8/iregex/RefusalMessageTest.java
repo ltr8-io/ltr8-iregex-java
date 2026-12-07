@@ -31,7 +31,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
  * {@link IRegexSyntaxException#getMessage()} and {@link IRegexSyntaxException#description()} can be logged whatever
- * the pattern: what they quote of it cannot break a line, and the message is of bounded length, while
+ * the pattern: what they quote of it cannot break a line or reorder one, and the message is of bounded length, while
  * {@link IRegexSyntaxException#pattern()} is the pattern whole.
  */
 class RefusalMessageTest {
@@ -57,6 +57,9 @@ class RefusalMessageTest {
                 arguments("\\p{" + "X".repeat(1000) + "}",
                         "'\\p{" + "X".repeat(16) + "...}' is not a valid I-Regexp Unicode category (at position 0 in"
                                 + " \"\\p{" + "X".repeat(61) + "...\")"),
+                // A right-to-left override would display what follows it backwards, the rest of the message included.
+                arguments("\u202E\\d",
+                        "'\\d' is not a valid I-Regexp escape (at position 1 in \"\\u202E\\d\")"),
                 // Printable characters outside ASCII are shown as they are.
                 arguments("\u00E9\u00A0\uD83D\uDE00\\d",
                         "'\\d' is not a valid I-Regexp escape (at position 3 in \"\u00E9\u00A0\uD83D\uDE00\\d\")"));
@@ -80,6 +83,28 @@ class RefusalMessageTest {
         assertEquals("'\\" + shown + "' is not a valid I-Regexp escape", e.description());
         assertEquals(e.description() + " (at position 1 in \"" + shown + "\\" + shown + "\")", e.getMessage());
         assertFalse(e.getMessage().contains(c));
+    }
+
+    /** Each code point with Unicode's Bidi_Control property, which changes the order the text about it is shown in. */
+    @ParameterizedTest
+    @ValueSource(ints = {0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068, 0x2069})
+    void showsEachBidirectionalControlAsItsEscape(int codePoint) {
+        String c = Character.toString(codePoint);
+        String shown = String.format("\\u%04X", codePoint);
+        IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class, () -> IRegex.parse(c + "\\" + c));
+        assertEquals("'\\" + shown + "' is not a valid I-Regexp escape", e.description());
+        assertEquals(e.description() + " (at position 1 in \"" + shown + "\\" + shown + "\")", e.getMessage());
+        assertFalse(e.getMessage().contains(c));
+    }
+
+    /** The code points on either side of the bidirectional controls, none of which reorders text. */
+    @ParameterizedTest
+    @ValueSource(ints = {0x061B, 0x061D, 0x200D, 0x2010, 0x202F, 0x2065, 0x206A})
+    void showsACodePointBesideABidirectionalControlAsItIs(int codePoint) {
+        String c = Character.toString(codePoint);
+        IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class, () -> IRegex.parse(c + "\\" + c));
+        assertEquals("'\\" + c + "' is not a valid I-Regexp escape", e.description());
+        assertEquals(e.description() + " (at position 1 in \"" + c + "\\" + c + "\")", e.getMessage());
     }
 
     static Stream<Arguments> longPatterns() {
