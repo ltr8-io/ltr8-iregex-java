@@ -27,8 +27,9 @@ JDKs on the development machine are installed with SDKMAN, one directory a versi
 `~/.sdkman/candidates/java/` (list it for what is there): `JAVA_HOME=~/.sdkman/candidates/java/<version> ./gradlew build`.
 
 `harness/` holds programs that are no part of the build: the benchmarks behind the README's time and allocation
-figures, and probes that check the parser against an independent reading of the grammar and the matcher against
-`java.util.regex`. `harness/README.md` says how to run each.
+figures, and probes that check the parser against an independent reading of the grammar, the matcher against
+`java.util.regex`, and both against the samples of Quamina, another implementation. `harness/README.md` says how to
+run each.
 
 ## Shipping a change
 
