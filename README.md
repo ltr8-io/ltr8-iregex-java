@@ -251,7 +251,7 @@ another, run the build with `JAVA_HOME` set to it.
 
 This library is the Java port of the ltr8-iregex project, whose hub is
 [ltr8-io/ltr8-iregex](https://github.com/ltr8-io/ltr8-iregex). Every port refuses and matches alike, and the same
-version number means the same behaviour in each.
+version number means the same behaviour in each. The project's documentation is published at https://ltr8.io.
 
 A problem with this library is reported at the hub's [issues](https://github.com/ltr8-io/ltr8-iregex/issues). Pull
 requests are not accepted here: the ports must stay in conformance, so a change is made by the project across every
@@ -266,6 +266,8 @@ I-Regexp patterns. It was developed as the module `ltr8-regex` of TSON's Java im
 it knows nothing of TSON and is useful without it.
 
 ## Licence
+
+Copyright (c) 2026, Litterat Pty Ltd.
 
 Apache License 2.0; see [LICENSE](LICENSE).
 
