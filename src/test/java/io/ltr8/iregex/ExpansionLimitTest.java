@@ -110,12 +110,13 @@ class ExpansionLimitTest {
     }
 
     /**
-     * An atom that compiles to nothing is repeated an exact number of times at no cost however large the number, and
-     * without bound at the star's own two instructions. A range is counted as any atom's is: each optional copy
-     * stands behind a split instruction whether or not the atom compiles to anything, so {@code (){0,199999}} fits
-     * and {@code (){0,2147483647}} and {@code (){1,2147483647}} are refused. An atom holding many that compile to
-     * nothing costs its instructions per copy, not its length. Neither pattern finishes where the builder walks the
-     * atom once per copy.
+     * An atom that compiles to nothing is repeated an exact number of times at no cost however large the number, as
+     * in the first three patterns: a builder that walked the atom once per copy would walk it 2,147,483,647 times or
+     * more for each, and not finish in the test's time. Repeated without bound, it costs the star's own two
+     * instructions. A range is counted as any atom's is: each optional copy stands behind a split instruction whether
+     * or not the atom compiles to anything, so {@code (){0,199999}} fits and {@code (){0,2147483647}} and
+     * {@code (){1,2147483647}} are refused. An atom whose branches compile to nothing, as in the last pattern, still
+     * compiles to a split and a jump, and costs those two instructions a copy.
      */
     @ParameterizedTest
     @ValueSource(strings = {"(){2147483647}", "((){2147483647}){2147483647}", "x(a{0}){2147483647}", "(()|){99999}"})
