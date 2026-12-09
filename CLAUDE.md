@@ -7,16 +7,29 @@ it is a laxer superset and not ReDoS-safe.
 `README.md` is the account a consumer reads. Outstanding work is the hub's issues, and this repository keeps no list
 of its own.
 
-This repository is a port of the ltr8-iregex project, managed from its hub, `../ltr8-iregex` (`ltr8-io/ltr8-iregex`),
-whose `CLAUDE.md` describes the flow across repositories. A change starts from an issue at the hub, which commits and
-pull requests reference as `ltr8-io/ltr8-iregex#N` and never close: the hub closes it once every port it names has
-released the fix. Issues are off in this repository, and third parties cannot open pull requests here. The version
-is the project's, in lockstep: the same number means the same behaviour in every port, and a release here is part of
-a release of every port, on the owner's word.
+This repository is the Java port of the ltr8-iregex project, one library in several languages, managed from its hub,
+`../ltr8-iregex` (`ltr8-io/ltr8-iregex`), whose `CLAUDE.md` describes the flow across repositories. The hub holds what
+every port shares: the issues, the conformance suite (`conformance/`), each public name in each language
+(`docs/surface.md`), the differences between ports that are deliberate (`docs/differences.md`), how a port is added
+(`docs/adding-a-port.md`) and the rules of a release (`docs/releasing.md`).
 
-The library was developed as the module `ltr8-regex` of the TSON Java implementation. A commit imported from there
-carries an `Imported-from:` trailer naming the original, and the issue and pull-request numbers in its message are
-that repository's (`litterat/ltr8-io-tson-java#N`).
+- **No port is the reference; RFC 9485 is.** Every port refuses the same patterns at the same position with the same
+  description and message, and matches the same strings, but for the deliberate differences `docs/differences.md`
+  lists, and a difference is deliberate only where it is listed there. Two ports that differ are settled by reading
+  the RFC, never by what another port answers, and the reading is quoted in the issue. The conformance suite finds a
+  disagreement and does not say which port is wrong.
+- **A change starts from an issue at the hub**, which commits and pull requests reference as
+  `Refs ltr8-io/ltr8-iregex#N` and never close: an issue that names ports is closed at the hub, when its fix is
+  released in every port it names. Issues are off in this repository, and third parties cannot open pull requests
+  here: a change is made across every port at once. A change of prose alone, the README, this file or a comment, goes
+  through a pull request like any other, needs no issue at the hub, and does not move the project version.
+- **The version is the project's**, in lockstep: the same number means the same behaviour in every port, and a
+  release here is part of a release of every port, on the owner's word.
+
+The library was developed as the module `ltr8-regex` of the TSON Java implementation, and was the project's first
+port: the others were first written beside it. A commit imported from TSON carries an `Imported-from:` trailer naming
+the original, and the issue and pull-request numbers in its message are that repository's
+(`litterat/ltr8-io-tson-java#N`).
 
 ## Build
 
@@ -29,7 +42,7 @@ scripts/check-line-length.sh     # lines this working tree adds over 125 charact
 ```
 
 The build compiles for Java 21 on whichever JDK runs it. The tests run on that JDK, so a change is tested on Java 21
-and on the latest by running the build under each (`JAVA_HOME`).
+and on the newest released Java, not an early-access build, by running the build under each (`JAVA_HOME`).
 
 The tests include the project's conformance suite, which `ConformanceSuiteTest` reads from `.suite/cases/`: the hub's
 `conformance/cases/` at the commit `SUITE_PIN` names, whose `README.md` is the contract the reader is written to.
@@ -49,20 +62,86 @@ run each.
 
 ## Shipping a change
 
-Code work follows the `/shipit` skill (`.claude/skills/shipit`): the hub issue, branch off `main`, PR, CI green for the
-head commit, and a merge commit on the owner's word. Two stops hold on every change: before each commit, and at the open
-PR. A merge is never unprompted, and the word to merge one PR is not the word for the next. A small change to prose
-alone commits to `main` when the owner says to commit.
+Every change reaches `main` through a pull request, prose included, and nothing is committed to `main` directly.
+`main` is protected: it requires a pull request and the checks `Java 21` and `Java 27`, CI's jobs by the names its
+matrix gives them, and it refuses a force push and its own deletion. The checks required move when the matrix does.
+
+A commit to a branch waits for nothing. A release waits for the owner's word, its tag and its publishing (Releasing),
+and so does a change of the repository's settings, the checks `main` requires among them. Nothing else waits, and the
+word for one of these is not the word for the next.
+
+1. The hub issue the work starts from (`gh issue view <n> -R ltr8-io/ltr8-iregex`), or a new one there
+   (`gh issue create -R ltr8-io/ltr8-iregex`): the defect or the goal, with its reproduction. The issue is the record
+   of why. A change of prose alone, the README, this file or a comment, needs none.
+2. A branch off an up-to-date `main`.
+3. The checks below, all passing, before the pull request is opened.
+4. Where there is an issue, each commit's message names it on a line `Refs ltr8-io/ltr8-iregex#N`, before any
+   trailer such as a co-author's, and the pull request names it the same way. Never a closing keyword (`Closes`,
+   `Fixes`): the issue stays open until every port it names has released the fix, and the hub closes it.
+5. `git push -u origin <branch>`, then `gh pr create --base main`.
+6. A CI result is believed only once it is matched to the head commit's SHA. `gh pr checks --watch` can return at once
+   with the previous commit's finished run:
+
+   ```
+   SHA=$(git rev-parse HEAD)
+   gh run list --branch "$(git branch --show-current)" --json headSha,databaseId,status,conclusion \
+     --jq ".[] | select(.headSha == \"$SHA\")"
+   gh run watch <id> --exit-status        # never piped: a pipe reports the last command's status
+   gh run view <id> --json headSha,status,conclusion
+   ```
+
+7. A pull request of code is assessed by an agent that did not write it, given the project and the pull request and
+   nothing else: not the writer's session, nor the manager's brief or conclusions. A finding goes back to the writer,
+   and the pull request is assessed again. A pull request of documentation alone needs no assessment.
+8. The manager merges it, once its assessment is clean and its checks passed, with a merge commit:
+   `gh pr merge <n> --merge`. One of documentation alone merges once its checks passed. The hub issue stays open, and
+   links the pull request.
+9. After the merge, the manager deletes the merged branch, on GitHub and in the local clone, and only once
+   `origin/main` holds it. `git branch -d` alone is no guard: the branch tracks `origin/<branch>` from step 5, and
+   `-d` deletes a branch merged to its upstream but not to `main` with only a warning. So each deletion waits for a
+   list of the branches `origin/main` has merged to name the branch:
+
+   ```
+   git fetch --prune origin && git switch main && git pull --ff-only
+   B=<branch>
+   test -n "$(git branch -r --merged origin/main --list "origin/$B")" && git push origin --delete "$B"
+   test -n "$(git branch --merged origin/main --list "$B")" && git branch -d "$B"
+   ```
+
+   An unmerged branch is in neither list, so neither deletion runs, and each of the last two lines exits 1. The merge
+   commit keeps a branch's history on `main`. By the time the hub issue is closed, no branch merged for it is left.
+
+The checks before a pull request is opened:
+
+- `scripts/fetch-suite.sh`, then `./gradlew build` and `./gradlew publishToMavenLocal` on Java 21 and on the newest
+  released Java installed, not an early-access build, `JAVA_HOME` set to each, as CI runs 21 and the newest released
+  Java. The build compiles for 21 whichever JDK runs it, runs Javadoc under doclint, so a dangling `{@link}` fails
+  it, and runs the tests, the conformance suite among them, on that JDK. The count of tests that ran comes from
+  `build/test-results`, not the last line of the output.
+- A fix's test fails without the fix: undo the change to the main code in the working tree, run the new test and see
+  it fail, then restore the change. The pull request says this was done. A test that passes either way guards nothing.
+- `scripts/check-line-length.sh main` reports no line the branch adds over 125 characters. A long line already in a
+  touched file is not the change's to fix.
+- The comments of every edited file say why, never what (Conventions): those the edit made untrue or needless are
+  deleted, and none describes the change.
+- `README.md` says what the library now does. A change a caller can see changes the README in the same pull request:
+  the public types, the limits, the refusals, the figures for time and allocation.
+- The invariants below hold, each still naming the test that holds it, and change only where an invariant changed.
+- A change to how `NfaProgram` matches is measured before and after with `harness/` (`AllocBench`, `TimeBench`,
+  `LimitTime`) on both Javas, and a figure the README or this file quotes is restated if it moved.
+- The hub's open issues are swept (`gh issue list -R ltr8-io/ltr8-iregex`): of each, not only the one the work started
+  from, whether the branch settles it or makes it false. The pull request names each it settles; closing them is the
+  hub's.
 
 ## Releasing
 
-A release goes to Maven Central as one signed archive, and once published it is permanent: no step here is taken
-without the owner's word for that version. The version released is the project's, set at the hub, and every port
-releases it together (the hub's `CLAUDE.md`); a prerelease is this port's own. Only Gradle's own plugins take part; the
-upload is `curl`.
+A release goes to Maven Central as one signed archive, and once published it is permanent: a release waits for the
+owner's word for that version, its tag and its publishing alike, and publishing is the owner's own act. The version
+released is the project's, set at the hub, and every port releases it together, by the rules of the hub's
+`docs/releasing.md`; a prerelease is this port's own. Only Gradle's own plugins take part; the upload is `curl`.
 
-1. A change through `/shipit` sets `version` in `build.gradle.kts` to the release, and its merge commit is tagged
-   `v<version>`.
+1. A pull request, by Shipping a change, sets `version` in `build.gradle.kts` to the release, and on the owner's word
+   its merge commit is tagged `v<version>`.
 2. `./gradlew centralBundle`, on that tag, makes `build/central/ltr8-iregex-<version>-central-bundle.zip`: the jars,
    the POM and the module metadata, each with its signature and checksums. It refuses a snapshot. The signer is the
    `gpg` on the path, with its default key or the one `signing.gnupg.keyName` names in `~/.gradle/gradle.properties`.
@@ -71,7 +150,7 @@ upload is `curl`.
 3. `scripts/upload-central-bundle.sh <the zip>` uploads it, with a Central Portal user token in
    `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD`. Maven Central validates the bundle and holds it.
 4. The owner publishes the held deployment in the Central Portal. Nothing else publishes it.
-5. A change sets `version` to the next snapshot, and the README's coordinates name the version released.
+5. A pull request sets `version` to the next snapshot, and the README's coordinates name the version released.
 
 ## Conventions
 
@@ -82,7 +161,12 @@ upload is `curl`.
 - Public API (`IRegex`, `IRegexSyntaxException`) is the one place a comment says what: what a caller may pass and what
   comes back. Javadoc and the README describe RFC 9485 in words that read without the RFC, with no section numbers.
 - A behaviour is pinned by a test that asserts results exactly, and a fix's test is shown to fail without the fix.
-- Lines are at most 125 characters, comments and code.
+- Lines are at most 125 characters, comments and code; a Markdown table row or a line holding a URL may run longer,
+  as `scripts/check-line-length.sh` allows. Java and Kotlin indent by four spaces, Markdown, shell and YAML by two.
+  Files are UTF-8 with LF line ends and a final newline, and carry no trailing whitespace but in Markdown, where it
+  can end a line. The Gradle wrapper's files, `gradlew` and `gradlew.bat` among them, are Gradle's own and exempt:
+  `gradlew.bat` has CRLF line ends, and both have longer lines and their own indents. `.editorconfig` states the same
+  for an editor.
 - No literal control, BOM, NEL, LS or PS character and no lone surrogate in source or tests: `\uXXXX` escapes.
 
 ## Invariants
@@ -104,7 +188,9 @@ Each is easy to break silently; the test that holds it is named.
   and its builder count alike, which `compile` checks on every pattern (`ExpansionLimitTest`).
 - The builder walks each node once and makes a later copy of an atom by moving the first copy's instructions, never
   by walking it again, and skips the copies of an atom that emits nothing: compiling costs the tree and the
-  instructions, never a quantity (`ExpansionLimitTest.anAtomThatCompilesToNothingCostsNothingToRepeat`).
+  instructions, never a quantity (`ExpansionLimitTest.anAtomThatCompilesToNothingCostsNothingToRepeat`). The split
+  instruction before each optional copy of a range is emitted and counted whatever the atom, so `(){0,2147483647}` is
+  refused as any atom's range would be, a verdict the conformance suite's `quantifiers` family states.
 - Nothing recurses over the pattern: the parser keeps its open groups on a heap stack, and `Sizes`, `crossing` and
   the builder iterate. A recursive walk would fail the 256 KB-stack tests (`NestingLimitTest`, `SmallStack`).
 - A class or category escape compiles once to a `CodePointSet` that every copy shares; a test is a binary search and

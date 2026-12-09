@@ -98,6 +98,12 @@ publishing {
                     connection.set("scm:git:https://github.com/ltr8-io/ltr8-iregex-java.git")
                     developerConnection.set("scm:git:ssh://git@github.com/ltr8-io/ltr8-iregex-java.git")
                 }
+                // Not this repository's: it takes no issues. A defect here is answered in every port at once, so the
+                // project's hub takes the reports of all of them.
+                issueManagement {
+                    system.set("GitHub")
+                    url.set("https://github.com/ltr8-io/ltr8-iregex/issues")
+                }
             }
         }
     }
