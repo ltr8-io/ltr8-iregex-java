@@ -104,7 +104,9 @@ Each is easy to break silently; the test that holds it is named.
   and its builder count alike, which `compile` checks on every pattern (`ExpansionLimitTest`).
 - The builder walks each node once and makes a later copy of an atom by moving the first copy's instructions, never
   by walking it again, and skips the copies of an atom that emits nothing: compiling costs the tree and the
-  instructions, never a quantity (`ExpansionLimitTest.anAtomThatCompilesToNothingCostsNothingToRepeat`).
+  instructions, never a quantity (`ExpansionLimitTest.anAtomThatCompilesToNothingCostsNothingToRepeat`). The split
+  instruction before each optional copy of a range is emitted and counted whatever the atom, so `(){0,2147483647}` is
+  refused as any atom's range would be, a verdict the conformance suite's `quantifiers` family states.
 - Nothing recurses over the pattern: the parser keeps its open groups on a heap stack, and `Sizes`, `crossing` and
   the builder iterate. A recursive walk would fail the 256 KB-stack tests (`NestingLimitTest`, `SmallStack`).
 - A class or category escape compiles once to a `CodePointSet` that every copy shares; a test is a binary search and
