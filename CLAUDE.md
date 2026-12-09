@@ -82,7 +82,8 @@ upload is `curl`.
 - Public API (`IRegex`, `IRegexSyntaxException`) is the one place a comment says what: what a caller may pass and what
   comes back. Javadoc and the README describe RFC 9485 in words that read without the RFC, with no section numbers.
 - A behaviour is pinned by a test that asserts results exactly, and a fix's test is shown to fail without the fix.
-- Lines are at most 125 characters, comments and code.
+- Lines are at most 125 characters, comments and code. Java and Kotlin indent by four spaces, Markdown, shell and
+  YAML by two; files are UTF-8 with LF line ends and a final newline. `.editorconfig` states the same for an editor.
 - No literal control, BOM, NEL, LS or PS character and no lone surrogate in source or tests: `\uXXXX` escapes.
 
 ## Invariants
