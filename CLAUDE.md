@@ -19,10 +19,10 @@ every port shares: the issues, the conformance suite (`conformance/`), each publ
   the RFC, never by what another port answers, and the reading is quoted in the issue. The conformance suite finds a
   disagreement and does not say which port is wrong.
 - **A change starts from an issue at the hub**, which commits and pull requests reference as
-  `Refs ltr8-io/ltr8-iregex#N` and never close: an issue that names ports is closed at the hub, when its fix is
-  released in every port it names. Issues are off in this repository, and third parties cannot open pull requests
-  here: a change is made across every port at once. A change of prose alone, the README, this file or a comment, goes
-  through a pull request like any other, needs no issue at the hub, and does not move the project version.
+  `Refs ltr8-io/ltr8-iregex#N` and never close: the hub closes an issue, by the rule of its `CLAUDE.md`, Issues.
+  Issues are off in this repository, and third parties cannot open pull requests here: a change is made across
+  every port at once. A change of prose alone, the README, this file or a comment, goes through a pull request like
+  any other, needs no issue at the hub, and does not move the project version.
 - **The version is the project's**, in lockstep: the same number means the same behaviour in every port, and a
   release here is part of a release of every port, on the owner's word.
 
@@ -77,7 +77,7 @@ word for one of these is not the word for the next.
 3. The checks below, all passing, before the pull request is opened.
 4. Where there is an issue, each commit's message names it on a line `Refs ltr8-io/ltr8-iregex#N`, before any
    trailer such as a co-author's, and the pull request names it the same way. Never a closing keyword (`Closes`,
-   `Fixes`): the issue stays open until every port it names has released the fix, and the hub closes it.
+   `Fixes`): the hub closes the issue, by its own rule.
 5. `git push -u origin <branch>`, then `gh pr create --base main`.
 6. A CI result is believed only once it is matched to the head commit's SHA. `gh pr checks --watch` can return at once
    with the previous commit's finished run:
@@ -94,8 +94,8 @@ word for one of these is not the word for the next.
    nothing else: not the writer's session, nor the manager's brief or conclusions. A finding goes back to the writer,
    and the pull request is assessed again. A pull request of documentation alone needs no assessment.
 8. The manager merges it, once its assessment is clean and its checks passed, with a merge commit:
-   `gh pr merge <n> --merge`. One of documentation alone merges once its checks passed. The hub issue stays open, and
-   links the pull request.
+   `gh pr merge <n> --merge`. One of documentation alone merges once its checks passed. The hub issue links the
+   pull request.
 9. After the merge, the manager deletes the merged branch, on GitHub and in the local clone, and only once
    `origin/main` holds it. `git branch -d` alone is no guard: the branch tracks `origin/<branch>` from step 5, and
    `-d` deletes a branch merged to its upstream but not to `main` with only a warning. So each deletion waits for a
