@@ -164,7 +164,8 @@ released is the project's, set at the hub, and every port releases it together, 
   as `scripts/check-line-length.sh` allows. Java and Kotlin indent by four spaces, Markdown, shell and YAML by two.
   Files are UTF-8 with LF line ends and a final newline, and carry no trailing whitespace but in Markdown, where it
   can end a line. The Gradle wrapper's files, `gradlew` and `gradlew.bat` among them, are Gradle's own and exempt:
-  `gradlew.bat` has CRLF line ends, and both have longer lines. `.editorconfig` states the same for an editor.
+  `gradlew.bat` has CRLF line ends, and both have longer lines and their own indents. `.editorconfig` states the same
+  for an editor.
 - No literal control, BOM, NEL, LS or PS character and no lone surrogate in source or tests: `\uXXXX` escapes.
 
 ## Invariants

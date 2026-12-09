@@ -18,7 +18,9 @@ trim_trailing_whitespace = false
 
 # Gradle writes the wrapper's scripts, and its update rewrites them whole.
 [{gradlew,gradlew.bat}]
-max_line_length = off
+indent_style = unset
+indent_size = unset
+max_line_length = unset
 
 [gradlew.bat]
 end_of_line = crlf
