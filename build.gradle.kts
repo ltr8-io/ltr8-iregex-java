@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     id("java-library")
     id("maven-publish")
@@ -40,6 +42,14 @@ tasks.withType<Javadoc> {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // The conformance reader reads these as it runs, so a run is stale once the pin or the suite fetched has moved.
+    inputs.file("SUITE_PIN").withPropertyName("suitePin").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree(".suite")).withPropertyName("suite").withPathSensitivity(PathSensitivity.RELATIVE)
+    testLogging {
+        // The reader's report is its standard output, and on a failure its message; by default Gradle shows neither.
+        showStandardStreams = true
+        exceptionFormat = TestExceptionFormat.FULL
+    }
 }
 
 // Each jar is redistributed on its own, the sources and the Javadoc too, so each carries the terms it is under.
