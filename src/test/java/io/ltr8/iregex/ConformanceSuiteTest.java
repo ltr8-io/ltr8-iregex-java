@@ -1,0 +1,575 @@
+/*
+ * Copyright (c) 2026, Litterat Pty Ltd. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.ltr8.iregex;
+
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.math.BigInteger;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.IntUnaryOperator;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import static java.util.Map.entry;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.DynamicTest.dynamicTest;
+
+/**
+ * The project's conformance suite, read from {@code .suite/cases/} at the hub commit {@code SUITE_PIN} names, every
+ * case judged against the library as the suite's {@code README.md} says.
+ *
+ * <p>Each file of the suite is one test, which fails naming every case of it that failed and every fault of its shape,
+ * and a last test gives the totals. A test a case would make some 15,000 tests of one reader, and a report in which a
+ * failure is hard to find.
+ */
+class ConformanceSuiteTest {
+
+    // Gradle runs the tests in the project's directory, which holds SUITE_PIN and .suite/.
+    private static final Path ROOT = Path.of("").toAbsolutePath();
+
+    // The suite's rule skips a case holding a lone surrogate only where the port's strings cannot hold one, and a
+    // Java string can: every case is run.
+    private static final int SKIPPED = 0;
+
+    private static final Pattern COMMIT = Pattern.compile("[0-9a-f]{40}");
+    private static final Pattern NAME = Pattern.compile("[a-z0-9-]+(\\.[a-z0-9-]+)*");
+
+    private static final Map<String, Integer> CONSTANTS = Map.ofEntries(
+            entry("Lu", (int) Character.UPPERCASE_LETTER),
+            entry("Ll", (int) Character.LOWERCASE_LETTER),
+            entry("Lt", (int) Character.TITLECASE_LETTER),
+            entry("Lm", (int) Character.MODIFIER_LETTER),
+            entry("Lo", (int) Character.OTHER_LETTER),
+            entry("Mn", (int) Character.NON_SPACING_MARK),
+            entry("Mc", (int) Character.COMBINING_SPACING_MARK),
+            entry("Me", (int) Character.ENCLOSING_MARK),
+            entry("Nd", (int) Character.DECIMAL_DIGIT_NUMBER),
+            entry("Nl", (int) Character.LETTER_NUMBER),
+            entry("No", (int) Character.OTHER_NUMBER),
+            entry("Pc", (int) Character.CONNECTOR_PUNCTUATION),
+            entry("Pd", (int) Character.DASH_PUNCTUATION),
+            entry("Ps", (int) Character.START_PUNCTUATION),
+            entry("Pe", (int) Character.END_PUNCTUATION),
+            entry("Pi", (int) Character.INITIAL_QUOTE_PUNCTUATION),
+            entry("Pf", (int) Character.FINAL_QUOTE_PUNCTUATION),
+            entry("Po", (int) Character.OTHER_PUNCTUATION),
+            entry("Zs", (int) Character.SPACE_SEPARATOR),
+            entry("Zl", (int) Character.LINE_SEPARATOR),
+            entry("Zp", (int) Character.PARAGRAPH_SEPARATOR),
+            entry("Sm", (int) Character.MATH_SYMBOL),
+            entry("Sc", (int) Character.CURRENCY_SYMBOL),
+            entry("Sk", (int) Character.MODIFIER_SYMBOL),
+            entry("So", (int) Character.OTHER_SYMBOL),
+            entry("Cc", (int) Character.CONTROL),
+            entry("Cf", (int) Character.FORMAT),
+            entry("Cn", (int) Character.UNASSIGNED),
+            entry("Co", (int) Character.PRIVATE_USE));
+
+    private static final int[] CATS29 = Stream.of(
+                    "Lu Ll Lt Lm Lo Mn Mc Me Nd Nl No Pc Pd Ps Pe Pi Pf Po Zs Zl Zp Sm Sc Sk So Cc Cf Cn Co".split(" "))
+            .mapToInt(CONSTANTS::get).toArray();
+
+    /** The suite's shared source; {@code cp * 7919} passes 2^31 from U+4234E, so it is taken in a long. */
+    static final IntUnaryOperator SHARED = cp ->
+            CATS29[(int) Math.floorMod((long) cp * 7919 + Math.floorDiv(cp, 13), 29L)];
+
+    private record Refusal(String description, BigInteger position, String message) {
+    }
+
+    private record Case(String id, String pattern, boolean shared, Refusal refused, List<String> matches,
+                        List<String> rejects) {
+    }
+
+    private record SuiteFile(String name, List<String> faults, List<Case> cases) {
+    }
+
+    private static final class Totals {
+        int files;
+        int run;
+        int passed;
+        int failed;
+        int faults;
+    }
+
+    /**
+     * The suite's directory, after checking that {@code .suite/} holds the suite at the commit {@code SUITE_PIN} names.
+     * It never looks elsewhere: a suite from any other place or commit is no claim about this port.
+     */
+    static Path casesDirectory() {
+        Path pinFile = ROOT.resolve("SUITE_PIN");
+        if (!Files.isRegularFile(pinFile)) {
+            throw new AssertionError("there is no SUITE_PIN in " + ROOT + ": the tests run in the repository's root");
+        }
+        String pin = commitIn(pinFile, "SUITE_PIN");
+        Path suite = ROOT.resolve(".suite");
+        if (!Files.isDirectory(suite)) {
+            throw new AssertionError(".suite/ is absent: run scripts/fetch-suite.sh, which fetches the conformance"
+                    + " suite at " + pin + ", the commit SUITE_PIN names");
+        }
+        Path fetched = suite.resolve("PIN");
+        if (!Files.isRegularFile(fetched)) {
+            throw new AssertionError(".suite/PIN is absent: remove .suite/ and run scripts/fetch-suite.sh");
+        }
+        String held = readString(fetched);
+        if (!held.equals(pin + "\n")) {
+            throw new AssertionError(".suite/ holds the conformance suite at " + show(held.strip()) + ", and SUITE_PIN"
+                    + " names " + pin + ": run scripts/fetch-suite.sh");
+        }
+        Path cases = suite.resolve("cases");
+        if (!Files.isDirectory(cases)) {
+            throw new AssertionError(".suite/cases/ is absent: remove .suite/ and run scripts/fetch-suite.sh");
+        }
+        return cases;
+    }
+
+    static String pin() {
+        return commitIn(ROOT.resolve("SUITE_PIN"), "SUITE_PIN");
+    }
+
+    /** Every entry of the directory whose name ends in {@code .json}, by name; none is a fault of the suite. */
+    static List<Path> suiteFiles(Path cases) {
+        List<Path> files;
+        try (Stream<Path> listing = Files.list(cases)) {
+            files = listing.filter(p -> p.getFileName().toString().endsWith(".json")).sorted().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (files.isEmpty()) {
+            throw new AssertionError("fault of the suite: " + cases + " holds no .json file");
+        }
+        return files;
+    }
+
+    @TestFactory
+    List<DynamicTest> everyCaseOfTheSuiteHolds() {
+        long start = System.nanoTime();
+        Path cases = casesDirectory();
+        String pin = pin();
+        Map<String, String> ids = new HashMap<>();
+        Totals totals = new Totals();
+        List<DynamicTest> tests = new ArrayList<>();
+        List<Path> files = suiteFiles(cases);
+        for (Path path : files) {
+            SuiteFile file = read(path, ids);
+            tests.add(dynamicTest(file.name(), () -> run(file, totals)));
+        }
+        tests.add(dynamicTest("the suite at " + pin, () -> {
+            String report = "conformance suite at " + pin + ": " + totals.files + " files, "
+                    + counts(totals.run, totals.passed, totals.failed, totals.faults) + ", in "
+                    + String.format("%.2f", (System.nanoTime() - start) / 1e9) + " s";
+            System.out.println(report);
+            // A run that filtered out a file's test would otherwise total a part of the suite as the whole.
+            if (totals.files != files.size() || totals.failed > 0 || totals.faults > 0) {
+                fail(report + (totals.files != files.size() ? " of the " + files.size() + " the suite holds" : ""));
+            }
+        }));
+        return tests;
+    }
+
+    private static void run(SuiteFile file, Totals totals) {
+        List<String> failures = new ArrayList<>();
+        int passed = 0;
+        for (Case c : file.cases()) {
+            List<String> differences = judge(c);
+            if (differences.isEmpty()) {
+                passed++;
+            } else {
+                failures.add(c.id() + ": " + String.join("; ", differences));
+            }
+        }
+        totals.files++;
+        totals.run += file.cases().size();
+        totals.passed += passed;
+        totals.failed += failures.size();
+        totals.faults += file.faults().size();
+        if (!file.faults().isEmpty() || !failures.isEmpty()) {
+            StringBuilder report = new StringBuilder(file.name() + ": "
+                    + counts(file.cases().size(), passed, failures.size(), file.faults().size()));
+            for (String fault : file.faults()) {
+                report.append("\n  fault of the suite: ").append(fault);
+            }
+            for (String failure : failures) {
+                report.append("\n  ").append(failure);
+            }
+            fail(report.toString());
+        }
+    }
+
+    private static String counts(int run, int passed, int failed, int faults) {
+        return run + " cases run, " + passed + " passed, " + SKIPPED + " skipped, " + failed + " failed, " + faults
+                + " faults";
+    }
+
+    // Judging
+
+    private static List<String> judge(Case c) {
+        IRegex regex;
+        try {
+            regex = c.shared() ? IRegex.parse(c.pattern(), SHARED) : IRegex.parse(c.pattern());
+        } catch (IRegexSyntaxException e) {
+            Refusal expected = c.refused();
+            if (expected == null) {
+                return List.of("refused, and the case accepts it: " + show(e.getMessage()));
+            }
+            List<String> differences = new ArrayList<>();
+            if (!e.description().equals(expected.description())) {
+                differences.add("description " + show(e.description()) + ", expected " + show(expected.description()));
+            }
+            if (!BigInteger.valueOf(e.position()).equals(expected.position())) {
+                differences.add("position " + e.position() + ", expected " + expected.position());
+            }
+            if (!e.getMessage().equals(expected.message())) {
+                differences.add("message " + show(e.getMessage()) + ", expected " + show(expected.message()));
+            }
+            return differences;
+        } catch (RuntimeException | StackOverflowError e) {
+            return List.of("parsing raised " + e);
+        }
+        if (c.refused() != null) {
+            return List.of("accepted, and the case refuses it with " + show(c.refused().message()));
+        }
+        List<String> differences = new ArrayList<>();
+        verdicts(regex, c.matches(), true, "matches", differences);
+        verdicts(regex, c.rejects(), false, "rejects", differences);
+        return differences;
+    }
+
+    private static void verdicts(IRegex regex, List<String> inputs, boolean expected, String list,
+                                 List<String> differences) {
+        for (int i = 0; i < inputs.size(); i++) {
+            String input = inputs.get(i);
+            String which = list + "[" + i + "] " + shortened(input);
+            try {
+                if (regex.matches(input) != expected) {
+                    differences.add(which + (expected ? " does not match" : " matches"));
+                }
+            } catch (RuntimeException | StackOverflowError e) {
+                differences.add(which + ": matching raised " + e);
+            }
+        }
+    }
+
+    @Test
+    void theSharedSourceGivesU10FFFFPdAsTheSuiteWorksIt() {
+        assertEquals(Character.DASH_PUNCTUATION, SHARED.applyAsInt(0x10FFFF));
+    }
+
+    // Reading the shape of a file
+
+    private static SuiteFile read(Path path, Map<String, String> ids) {
+        String name = path.getFileName().toString();
+        List<String> faults = new ArrayList<>();
+        List<Case> cases = new ArrayList<>();
+        SuiteFile file = new SuiteFile(name, faults, cases);
+        if (!Files.isRegularFile(path)) {
+            faults.add(name + " is not a regular file");
+            return file;
+        }
+        byte[] bytes;
+        try {
+            bytes = Files.readAllBytes(path);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        String text;
+        try {
+            text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (CharacterCodingException e) {
+            faults.add("the file is not UTF-8");
+            return file;
+        }
+        asciiAlone(bytes, faults);
+        Object top;
+        try {
+            top = Json.parse(text);
+        } catch (IllegalArgumentException e) {
+            faults.add("the file is not JSON: " + e.getMessage());
+            return file;
+        }
+        if (!(top instanceof Map<?, ?> object)) {
+            faults.add("the file is " + kind(top) + ", not an object");
+            return file;
+        }
+        keys(object, Set.of("family", "about", "cases"), Set.of(), "the file", faults);
+        String family = name.substring(0, name.length() - ".json".length());
+        Object familyValue = object.get("family");
+        if (familyValue != null && !family.equals(familyValue)) {
+            faults.add("its family is " + describe(familyValue) + ", not \"" + family + "\", its name");
+        }
+        Object about = object.get("about");
+        if (about != null && !(about instanceof String)) {
+            faults.add("its about is " + kind(about) + ", not a string");
+        }
+        Object list = object.get("cases");
+        if (list != null && !(list instanceof List<?>)) {
+            faults.add("its cases is " + kind(list) + ", not an array");
+        }
+        if (list instanceof List<?> elements) {
+            for (int i = 0; i < elements.size(); i++) {
+                Case c = readCase(elements.get(i), "cases[" + i + "]", family, name, ids, faults);
+                if (c != null) {
+                    cases.add(c);
+                }
+            }
+        }
+        return file;
+    }
+
+    private static void asciiAlone(byte[] bytes, List<String> faults) {
+        int line = 1;
+        int column = 1;
+        for (byte b : bytes) {
+            if (b == '\n') {
+                line++;
+                column = 1;
+                continue;
+            }
+            if (b < 0x20 || b > 0x7E) {
+                faults.add(String.format("byte 0x%02X at line %d, column %d is neither printable ASCII nor a line feed",
+                        b & 0xFF, line, column));
+                return;
+            }
+            column++;
+        }
+    }
+
+    /** The case, or null when it has a fault, which is added to {@code faults} and leaves it unjudged. */
+    private static Case readCase(Object value, String where, String family, String file, Map<String, String> ids,
+                                 List<String> faults) {
+        if (!(value instanceof Map<?, ?> object)) {
+            faults.add(where + " is " + kind(value) + ", not an object");
+            return null;
+        }
+        int before = faults.size();
+        if (object.get("id") instanceof String id) {
+            where = where + " (" + id + ")";
+            if (!id.startsWith(family + ".") || !NAME.matcher(id.substring(family.length() + 1)).matches()) {
+                faults.add(where + ": its id is not of the form " + family + ".NAME");
+            }
+            String first = ids.putIfAbsent(id, file);
+            if (first != null) {
+                faults.add(where + ": the id appears twice in the suite, the first time in " + first);
+            }
+        } else if (object.containsKey("id")) {
+            faults.add(where + ": its id is " + kind(object.get("id")) + ", not a string");
+        }
+        keys(object, Set.of("id", "pattern"), Set.of("categories", "refused", "accepted"), where, faults);
+        String pattern = object.containsKey("pattern") ? text(object.get("pattern"), where + ": its pattern", faults)
+                : null;
+        Object categories = object.get("categories");
+        if (object.containsKey("categories") && !"shared".equals(categories)) {
+            faults.add(where + ": its categories is " + describe(categories) + ", and only \"shared\" is admitted");
+        }
+        boolean isRefused = object.containsKey("refused");
+        boolean isAccepted = object.containsKey("accepted");
+        if (isRefused == isAccepted) {
+            faults.add(where + (isRefused ? " holds both refused and accepted" : " holds neither refused nor accepted"));
+        }
+        Refusal refused = isRefused ? refusal(object.get("refused"), where + ": its refused", faults) : null;
+        List<String> matches = null;
+        List<String> rejects = null;
+        if (isAccepted) {
+            if (object.get("accepted") instanceof Map<?, ?> accepted) {
+                keys(accepted, Set.of("matches", "rejects"), Set.of(), where + ": its accepted", faults);
+                matches = texts(accepted.get("matches"), where + ": its matches", faults);
+                rejects = texts(accepted.get("rejects"), where + ": its rejects", faults);
+            } else {
+                faults.add(where + ": its accepted is " + kind(object.get("accepted")) + ", not an object");
+            }
+        }
+        if (faults.size() > before) {
+            return null;
+        }
+        return new Case((String) object.get("id"), pattern, categories != null, refused, matches, rejects);
+    }
+
+    private static Refusal refusal(Object value, String where, List<String> faults) {
+        if (!(value instanceof Map<?, ?> object)) {
+            faults.add(where + " is " + kind(value) + ", not an object");
+            return null;
+        }
+        keys(object, Set.of("description", "position", "message"), Set.of(), where, faults);
+        Object description = object.get("description");
+        Object position = object.get("position");
+        Object message = object.get("message");
+        boolean good = true;
+        if (description != null && !(description instanceof String)) {
+            faults.add(where + ": its description is " + kind(description) + ", not a string");
+            good = false;
+        }
+        if (position != null && !(position instanceof BigInteger)) {
+            faults.add(where + ": its position is " + kind(position) + ", not an integer");
+            good = false;
+        }
+        if (message != null && !(message instanceof String)) {
+            faults.add(where + ": its message is " + kind(message) + ", not a string");
+            good = false;
+        }
+        return good ? new Refusal((String) description, (BigInteger) position, (String) message) : null;
+    }
+
+    private static List<String> texts(Object value, String where, List<String> faults) {
+        if (value == null) {
+            return null;
+        }
+        if (!(value instanceof List<?> list)) {
+            faults.add(where + " is " + kind(value) + ", not an array");
+            return null;
+        }
+        List<String> texts = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            texts.add(text(list.get(i), where + "[" + i + "]", faults));
+        }
+        return texts;
+    }
+
+    /**
+     * A text value: a string holding no lone surrogate, or, exactly when the text holds one, the array of its code
+     * points. Either way round is a fault: a reader that took both forms anywhere would pass a suite it misreads.
+     */
+    private static String text(Object value, String where, List<String> faults) {
+        if (value instanceof String s) {
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
+                    i++;
+                } else if (Character.isSurrogate(c)) {
+                    faults.add(String.format("%s is a string holding the lone surrogate U+%04X, which only an array"
+                            + " of code points may hold", where, (int) c));
+                    return null;
+                }
+            }
+            return s;
+        }
+        if (!(value instanceof List<?> list)) {
+            faults.add(where + " is " + kind(value) + ", neither a string nor an array of code points");
+            return null;
+        }
+        int[] codePoints = new int[list.size()];
+        boolean lone = false;
+        for (int i = 0; i < list.size(); i++) {
+            Object element = list.get(i);
+            if (!(element instanceof BigInteger n) || n.signum() < 0 || n.compareTo(BigInteger.valueOf(0x10FFFF)) > 0) {
+                faults.add(where + "[" + i + "] is " + describe(element) + ", not a code point from 0 to 0x10FFFF");
+                return null;
+            }
+            codePoints[i] = n.intValue();
+            if (i > 0 && codePoints[i - 1] >= 0xD800 && codePoints[i - 1] <= 0xDBFF
+                    && codePoints[i] >= 0xDC00 && codePoints[i] <= 0xDFFF) {
+                faults.add(where + " holds a high surrogate followed by a low one, which a UTF-16 string would read as"
+                        + " one code point");
+                return null;
+            }
+            lone |= codePoints[i] >= 0xD800 && codePoints[i] <= 0xDFFF;
+        }
+        if (!lone) {
+            faults.add(where + " is an array holding no lone surrogate, which is written as a string");
+            return null;
+        }
+        return new String(codePoints, 0, codePoints.length);
+    }
+
+    private static void keys(Map<?, ?> object, Set<String> required, Set<String> optional, String where,
+                             List<String> faults) {
+        for (Object key : new TreeSet<>(object.keySet().stream().map(String.class::cast).toList())) {
+            if (!required.contains(key) && !optional.contains(key)) {
+                faults.add(where + " has the unknown key \"" + key + "\"");
+            }
+        }
+        for (String key : new TreeSet<>(required)) {
+            if (!object.containsKey(key)) {
+                faults.add(where + " has no key \"" + key + "\"");
+            }
+        }
+    }
+
+    // Showing values in the report
+
+    private static String kind(Object value) {
+        if (value instanceof Map<?, ?>) {
+            return "an object";
+        } else if (value instanceof List<?>) {
+            return "an array";
+        } else if (value instanceof String) {
+            return "a string";
+        } else if (value instanceof BigInteger) {
+            return "an integer";
+        } else if (value instanceof Number) {
+            return "a number with a fraction or an exponent";
+        } else if (value instanceof Boolean) {
+            return "a boolean";
+        }
+        return "null";
+    }
+
+    private static String describe(Object value) {
+        return value instanceof String s ? show(s) : value instanceof BigInteger n ? n.toString() : kind(value);
+    }
+
+    private static String shortened(String s) {
+        int length = s.codePointCount(0, s.length());
+        return length <= 80 ? show(s) : show(s.substring(0, s.offsetByCodePoints(0, 80))) + "... (" + length
+                + " code points)";
+    }
+
+    /** {@code s} in double quotes, every character but printable ASCII as {@code \}{@code uXXXX}: a report is ASCII. */
+    private static String show(String s) {
+        StringBuilder out = new StringBuilder("\"");
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '"' || c == '\\') {
+                out.append('\\').append(c);
+            } else if (c >= 0x20 && c <= 0x7E) {
+                out.append(c);
+            } else {
+                out.append(String.format("\\u%04X", (int) c));
+            }
+        }
+        return out.append('"').toString();
+    }
+
+    private static String commitIn(Path file, String name) {
+        String content = readString(file);
+        String commit = content.endsWith("\n") ? content.substring(0, content.length() - 1) : content;
+        if (!COMMIT.matcher(commit).matches()) {
+            throw new AssertionError(name + " does not hold one line naming a full commit id: " + show(content));
+        }
+        return commit;
+    }
+
+    private static String readString(Path file) {
+        try {
+            return Files.readString(file, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

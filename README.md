@@ -240,6 +240,7 @@ point and the answer.
 ## Building
 
 ```
+scripts/fetch-suite.sh           # fetches the project's conformance suite, which the tests read
 ./gradlew build                  # compiles, generates the Javadoc and runs the tests
 ./gradlew publishToMavenLocal    # installs io.ltr8:ltr8-iregex:1.0.1-SNAPSHOT in ~/.m2
 ```
@@ -247,11 +248,17 @@ point and the answer.
 The build compiles for Java 21 on whichever JDK runs it, 21 or later, and the tests run on that JDK. To test on
 another, run the build with `JAVA_HOME` set to it.
 
+The tests include the project's conformance suite, which `scripts/fetch-suite.sh` copies into `.suite/` at the hub
+commit the file `SUITE_PIN` names: from a clone of the hub beside this repository, `../ltr8-iregex`, when it holds that
+commit, and otherwise from GitHub. Without it the tests fail, saying to run the script.
+
 ## Issues and contributions
 
 This library is the Java port of the ltr8-iregex project, whose hub is
 [ltr8-io/ltr8-iregex](https://github.com/ltr8-io/ltr8-iregex). Every port refuses and matches alike, and the same
-version number means the same behaviour in each. The project's documentation is published at https://ltr8.io.
+version number means the same behaviour in each. The hub keeps the project's conformance suite, cases of patterns,
+inputs and verdicts that every port must answer as stated, and this library passes every case of it at the hub commit
+its file `SUITE_PIN` names. The project's documentation is published at https://ltr8.io.
 
 A problem with this library is reported at the hub's [issues](https://github.com/ltr8-io/ltr8-iregex/issues). Pull
 requests are not accepted here: the ports must stay in conformance, so a change is made by the project across every

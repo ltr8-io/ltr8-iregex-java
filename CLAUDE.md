@@ -21,6 +21,7 @@ that repository's (`litterat/ltr8-io-tson-java#N`).
 ## Build
 
 ```
+scripts/fetch-suite.sh           # the conformance suite at the hub commit SUITE_PIN names, into .suite/
 ./gradlew build                  # compiles, generates the Javadoc (doclint) and runs the tests
 ./gradlew test --tests "io.ltr8.iregex.RefusalPositionTest"
 ./gradlew publishToMavenLocal    # unsigned, and needs no key
@@ -29,6 +30,14 @@ scripts/check-line-length.sh     # lines this working tree adds over 125 charact
 
 The build compiles for Java 21 on whichever JDK runs it. The tests run on that JDK, so a change is tested on Java 21
 and on the latest by running the build under each (`JAVA_HOME`).
+
+The tests include the project's conformance suite, which `ConformanceSuiteTest` reads from `.suite/cases/`: the hub's
+`conformance/cases/` at the commit `SUITE_PIN` names, whose `README.md` is the contract the reader is written to.
+`scripts/fetch-suite.sh` fetches it, from the sibling `../ltr8-iregex` when that holds the commit and otherwise from
+GitHub, replaces a `.suite/` at another commit and leaves one at the pin alone. CI runs it before the build. Without
+`.suite/`, or with `.suite/PIN` other than `SUITE_PIN`, the reader fails and says to run the script; it never skips.
+`.suite/` is ignored by git and is in no jar. The reader parses the suite with `Json`, a strict JSON reader in the test
+sources (`JsonTest`), since the JDK has none and JUnit stays the tests' one dependency.
 
 JDKs on the development machine are installed with SDKMAN, one directory a version under
 `~/.sdkman/candidates/java/` (list it for what is there): `JAVA_HOME=~/.sdkman/candidates/java/<version> ./gradlew build`.
@@ -80,6 +89,10 @@ upload is `curl`.
 
 Each is easy to break silently; the test that holds it is named.
 
+- The port passes the project's conformance suite at the hub commit `SUITE_PIN` names, every case, skipping none: a
+  Java string holds a lone surrogate (`ConformanceSuiteTest`). A failing case is a defect of the port or of the case,
+  and either is a hub issue; neither the reader nor the case is bent to pass. Moving the pin is a change like any
+  other, from a hub issue.
 - `\p{..}` is answered by the running JDK (`Character.getType`) unless the caller passes a source of categories in
   its constants: choosing a Java version chooses the Unicode version. The module carries no category table and
   neither detects nor reports a version; a test of a category uses a code point whose category is the same on every
