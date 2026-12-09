@@ -91,10 +91,10 @@ branch waits for nothing; only a release waits for the owner's word (Releasing).
    and the pull request is assessed again. A pull request of documentation alone needs no assessment.
 8. The manager merges it, once its assessment is clean, with a merge commit: `gh pr merge <n> --merge`. The hub issue
    stays open, and links the pull request.
-9. Once the hub issue is closed, the manager deletes the branches merged for it, on GitHub
-   (`git push origin --delete <branch>`) and in the local clone (`git branch -d <branch>`, which refuses a branch
-   that is not merged). The merge commit keeps a branch's history on `main`. An unmerged branch is never deleted this
-   way.
+9. After the merge, the manager deletes the merged branch: in the local clone first
+   (`git switch main && git pull --ff-only && git branch -d <branch>`, which refuses a branch that is not merged),
+   then on GitHub (`git push origin --delete <branch>`). The merge commit keeps a branch's history on `main`. By the
+   time the hub issue is closed, no branch merged for it is left. An unmerged branch is never deleted this way.
 
 The checks before a pull request is opened:
 
