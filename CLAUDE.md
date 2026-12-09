@@ -21,7 +21,8 @@ every port shares: the issues, the conformance suite (`conformance/`), each publ
 - **A change starts from an issue at the hub**, which commits and pull requests reference as
   `Refs ltr8-io/ltr8-iregex#N` and never close: an issue that names ports is closed at the hub, when its fix is
   released in every port it names. Issues are off in this repository, and third parties cannot open pull requests
-  here: a change is made across every port at once.
+  here: a change is made across every port at once. A change of prose alone, the README, this file or a comment, goes
+  through a pull request like any other, needs no issue at the hub, and does not move the project version.
 - **The version is the project's**, in lockstep: the same number means the same behaviour in every port, and a
   release here is part of a release of every port, on the owner's word.
 
@@ -71,12 +72,12 @@ word for one of these is not the word for the next.
 
 1. The hub issue the work starts from (`gh issue view <n> -R ltr8-io/ltr8-iregex`), or a new one there
    (`gh issue create -R ltr8-io/ltr8-iregex`): the defect or the goal, with its reproduction. The issue is the record
-   of why.
+   of why. A change of prose alone, the README, this file or a comment, needs none.
 2. A branch off an up-to-date `main`.
 3. The checks below, all passing, before the pull request is opened.
-4. Each commit's message names the issue on a line `Refs ltr8-io/ltr8-iregex#N`, before any trailer such as a
-   co-author's, and the pull request names it the same way. Never a closing keyword (`Closes`, `Fixes`): the issue
-   stays open until every port it names has released the fix, and the hub closes it.
+4. Where there is an issue, each commit's message names it on a line `Refs ltr8-io/ltr8-iregex#N`, before any
+   trailer such as a co-author's, and the pull request names it the same way. Never a closing keyword (`Closes`,
+   `Fixes`): the issue stays open until every port it names has released the fix, and the hub closes it.
 5. `git push -u origin <branch>`, then `gh pr create --base main`.
 6. A CI result is believed only once it is matched to the head commit's SHA. `gh pr checks --watch` can return at once
    with the previous commit's finished run:
