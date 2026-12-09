@@ -41,7 +41,7 @@ scripts/check-line-length.sh     # lines this working tree adds over 125 charact
 ```
 
 The build compiles for Java 21 on whichever JDK runs it. The tests run on that JDK, so a change is tested on Java 21
-and on the latest by running the build under each (`JAVA_HOME`).
+and on the newest released Java, not an early-access build, by running the build under each (`JAVA_HOME`).
 
 The tests include the project's conformance suite, which `ConformanceSuiteTest` reads from `.suite/cases/`: the hub's
 `conformance/cases/` at the commit `SUITE_PIN` names, whose `README.md` is the contract the reader is written to.
@@ -63,17 +63,20 @@ run each.
 
 Every change reaches `main` through a pull request, prose included, and nothing is committed to `main` directly.
 `main` is protected: it requires a pull request and the checks `Java 21` and `Java 27`, CI's jobs by the names its
-matrix gives them, which move when the matrix does, and it refuses a force push and its own deletion. A commit to a
-branch waits for nothing; only a release waits for the owner's word (Releasing).
+matrix gives them, and it refuses a force push and its own deletion. The checks required move when the matrix does.
+
+A commit to a branch waits for nothing. A release waits for the owner's word, its tag and its publishing (Releasing),
+and so does a change of the repository's settings, the checks `main` requires among them. Nothing else waits, and the
+word for one of these is not the word for the next.
 
 1. The hub issue the work starts from (`gh issue view <n> -R ltr8-io/ltr8-iregex`), or a new one there
    (`gh issue create -R ltr8-io/ltr8-iregex`): the defect or the goal, with its reproduction. The issue is the record
    of why.
 2. A branch off an up-to-date `main`.
 3. The checks below, all passing, before the pull request is opened.
-4. Each commit's message ends `Refs ltr8-io/ltr8-iregex#N`, and the pull request names the issue the same way. Never
-   a closing keyword (`Closes`, `Fixes`): the issue stays open until every port it names has released the fix, and
-   the hub closes it.
+4. Each commit's message names the issue on a line `Refs ltr8-io/ltr8-iregex#N`, before any trailer such as a
+   co-author's, and the pull request names it the same way. Never a closing keyword (`Closes`, `Fixes`): the issue
+   stays open until every port it names has released the fix, and the hub closes it.
 5. `git push -u origin <branch>`, then `gh pr create --base main`.
 6. A CI result is believed only once it is matched to the head commit's SHA. `gh pr checks --watch` can return at once
    with the previous commit's finished run:
@@ -89,12 +92,23 @@ branch waits for nothing; only a release waits for the owner's word (Releasing).
 7. A pull request of code is assessed by an agent that did not write it, given the project and the pull request and
    nothing else: not the writer's session, nor the manager's brief or conclusions. A finding goes back to the writer,
    and the pull request is assessed again. A pull request of documentation alone needs no assessment.
-8. The manager merges it, once its assessment is clean, with a merge commit: `gh pr merge <n> --merge`. The hub issue
-   stays open, and links the pull request.
-9. After the merge, the manager deletes the merged branch: in the local clone first
-   (`git switch main && git pull --ff-only && git branch -d <branch>`, which refuses a branch that is not merged),
-   then on GitHub (`git push origin --delete <branch>`). The merge commit keeps a branch's history on `main`. By the
-   time the hub issue is closed, no branch merged for it is left. An unmerged branch is never deleted this way.
+8. The manager merges it, once its assessment is clean and its checks passed, with a merge commit:
+   `gh pr merge <n> --merge`. One of documentation alone merges once its checks passed. The hub issue stays open, and
+   links the pull request.
+9. After the merge, the manager deletes the merged branch, on GitHub and in the local clone, and only once
+   `origin/main` holds it. `git branch -d` alone is no guard: the branch tracks `origin/<branch>` from step 5, and
+   `-d` deletes a branch merged to its upstream but not to `main` with only a warning. So each deletion waits for a
+   list of the branches `origin/main` has merged to name the branch:
+
+   ```
+   git fetch --prune origin && git switch main && git pull --ff-only
+   B=<branch>
+   test -n "$(git branch -r --merged origin/main --list "origin/$B")" && git push origin --delete "$B"
+   test -n "$(git branch --merged origin/main --list "$B")" && git branch -d "$B"
+   ```
+
+   An unmerged branch is in neither list, so neither deletion runs, and each of the last two lines exits 1. The merge
+   commit keeps a branch's history on `main`. By the time the hub issue is closed, no branch merged for it is left.
 
 The checks before a pull request is opened:
 
