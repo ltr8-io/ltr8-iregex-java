@@ -255,10 +255,11 @@ commit, and otherwise from GitHub. Without it the tests fail, saying to run the 
 ## Issues and contributions
 
 This library is the Java port of the ltr8-iregex project, whose hub is
-[ltr8-io/ltr8-iregex](https://github.com/ltr8-io/ltr8-iregex). Every port refuses and matches alike, and the same
-version number means the same behaviour in each. The hub keeps the project's conformance suite, cases of patterns,
-inputs and verdicts that every port must answer as stated, and this library passes every case of it at the hub commit
-its file `SUITE_PIN` names. The project's documentation is published at https://ltr8.io.
+[ltr8-io/ltr8-iregex](https://github.com/ltr8-io/ltr8-iregex). Every port refuses and matches alike, as RFC 9485 and
+the project's conformance suite say, and no port is the reference for another. The same version number means the same
+behaviour in each. The hub keeps the project's conformance suite, cases of patterns, inputs and verdicts that every
+port must answer as stated, and this library passes every case of it at the hub commit its file `SUITE_PIN` names. The
+project's documentation is published at https://ltr8.io.
 
 A problem with this library is reported at the hub's [issues](https://github.com/ltr8-io/ltr8-iregex/issues). Pull
 requests are not accepted here: the ports must stay in conformance, so a change is made by the project across every
@@ -270,7 +271,8 @@ port at once, from an issue at the hub, which a pull request to one port cannot 
 ltr8-iregex was written for [TSON](https://tson.io) (Typed Schema Object Notation), whose schemas constrain text with
 I-Regexp patterns. It was developed as the module `ltr8-regex` of TSON's Java implementation,
 [litterat/ltr8-io-tson-java](https://github.com/litterat/ltr8-io-tson-java), and moved here with its history because
-it knows nothing of TSON and is useful without it.
+it knows nothing of TSON and is useful without it. It was the first of the project's ports, and the others were first
+written beside it.
 
 ## Licence
 

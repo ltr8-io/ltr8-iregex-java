@@ -7,16 +7,28 @@ it is a laxer superset and not ReDoS-safe.
 `README.md` is the account a consumer reads. Outstanding work is the hub's issues, and this repository keeps no list
 of its own.
 
-This repository is a port of the ltr8-iregex project, managed from its hub, `../ltr8-iregex` (`ltr8-io/ltr8-iregex`),
-whose `CLAUDE.md` describes the flow across repositories. A change starts from an issue at the hub, which commits and
-pull requests reference as `ltr8-io/ltr8-iregex#N` and never close: the hub closes it once every port it names has
-released the fix. Issues are off in this repository, and third parties cannot open pull requests here. The version
-is the project's, in lockstep: the same number means the same behaviour in every port, and a release here is part of
-a release of every port, on the owner's word.
+This repository is the Java port of the ltr8-iregex project, one library in several languages, managed from its hub,
+`../ltr8-iregex` (`ltr8-io/ltr8-iregex`), whose `CLAUDE.md` describes the flow across repositories. The hub holds what
+every port shares: the issues, the conformance suite (`conformance/`), each public name in each language
+(`docs/surface.md`), the differences between ports that are deliberate (`docs/differences.md`), how a port is added
+(`docs/adding-a-port.md`) and the rules of a release (`docs/releasing.md`).
 
-The library was developed as the module `ltr8-regex` of the TSON Java implementation. A commit imported from there
-carries an `Imported-from:` trailer naming the original, and the issue and pull-request numbers in its message are
-that repository's (`litterat/ltr8-io-tson-java#N`).
+- **No port is the reference; RFC 9485 is.** Every port refuses the same patterns at the same position with the same
+  description and message, and matches the same strings, but for the deliberate differences `docs/differences.md`
+  lists, and a difference is deliberate only where it is listed there. Two ports that differ are settled by reading
+  the RFC, never by what another port answers: the conformance suite finds a disagreement and does not say which port
+  is wrong.
+- **A change starts from an issue at the hub**, which commits and pull requests reference as
+  `Refs ltr8-io/ltr8-iregex#N` and never close: an issue that names ports is closed at the hub, when its fix is
+  released in every port it names. Issues are off in this repository, and third parties cannot open pull requests
+  here: a change is made across every port at once.
+- **The version is the project's**, in lockstep: the same number means the same behaviour in every port, and a
+  release here is part of a release of every port, on the owner's word.
+
+The library was developed as the module `ltr8-regex` of the TSON Java implementation, and was the project's first
+port: the others were first written beside it. A commit imported from TSON carries an `Imported-from:` trailer naming
+the original, and the issue and pull-request numbers in its message are that repository's
+(`litterat/ltr8-io-tson-java#N`).
 
 ## Build
 
