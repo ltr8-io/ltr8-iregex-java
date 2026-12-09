@@ -267,7 +267,7 @@ it knows nothing of TSON and is useful without it.
 
 ## Licence
 
-Copyright (c) 2026, Litterat Pty Ltd.
+Copyright (c) 2026, [Litterat Pty Ltd](https://litterat.io).
 
 Apache License 2.0; see [LICENSE](LICENSE).
 
