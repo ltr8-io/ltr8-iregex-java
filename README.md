@@ -247,6 +247,17 @@ point and the answer.
 The build compiles for Java 21 on whichever JDK runs it, 21 or later, and the tests run on that JDK. To test on
 another, run the build with `JAVA_HOME` set to it.
 
+## Issues and contributions
+
+This library is the Java port of the ltr8-iregex project, whose hub is
+[ltr8-io/ltr8-iregex](https://github.com/ltr8-io/ltr8-iregex). Every port refuses and matches alike, and the same
+version number means the same behaviour in each. The project's documentation is published at https://ltr8.io.
+
+A problem with this library is reported at the hub's [issues](https://github.com/ltr8-io/ltr8-iregex/issues). Pull
+requests are not accepted here: the ports must stay in conformance, so a change is made by the project across every
+port at once, from an issue at the hub, which a pull request to one port cannot do. The hub's
+[CONTRIBUTING.md](https://github.com/ltr8-io/ltr8-iregex/blob/main/CONTRIBUTING.md) gives the policy in full.
+
 ## Origin
 
 ltr8-iregex was written for [TSON](https://tson.io) (Typed Schema Object Notation), whose schemas constrain text with
@@ -255,6 +266,8 @@ I-Regexp patterns. It was developed as the module `ltr8-regex` of TSON's Java im
 it knows nothing of TSON and is useful without it.
 
 ## Licence
+
+Copyright (c) 2026, [Litterat Pty Ltd](https://litterat.io).
 
 Apache License 2.0; see [LICENSE](LICENSE).
 
