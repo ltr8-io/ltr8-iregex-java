@@ -16,8 +16,8 @@ every port shares: the issues, the conformance suite (`conformance/`), each publ
 - **No port is the reference; RFC 9485 is.** Every port refuses the same patterns at the same position with the same
   description and message, and matches the same strings, but for the deliberate differences `docs/differences.md`
   lists, and a difference is deliberate only where it is listed there. Two ports that differ are settled by reading
-  the RFC, never by what another port answers: the conformance suite finds a disagreement and does not say which port
-  is wrong.
+  the RFC, never by what another port answers, and the reading is quoted in the issue. The conformance suite finds a
+  disagreement and does not say which port is wrong.
 - **A change starts from an issue at the hub**, which commits and pull requests reference as
   `Refs ltr8-io/ltr8-iregex#N` and never close: an issue that names ports is closed at the hub, when its fix is
   released in every port it names. Issues are off in this repository, and third parties cannot open pull requests
@@ -62,9 +62,9 @@ run each.
 ## Shipping a change
 
 Every change reaches `main` through a pull request, prose included, and nothing is committed to `main` directly.
-`main` is protected: it takes only a pull request whose checks passed, and the checks required are CI's jobs by the
-names its matrix gives them, `Java 21` and `Java 27`, which move when the matrix does. A commit to a branch waits for
-nothing; only a release waits for the owner's word (Releasing).
+`main` is protected: it requires a pull request and the checks `Java 21` and `Java 27`, CI's jobs by the names its
+matrix gives them, which move when the matrix does, and it refuses a force push and its own deletion. A commit to a
+branch waits for nothing; only a release waits for the owner's word (Releasing).
 
 1. The hub issue the work starts from (`gh issue view <n> -R ltr8-io/ltr8-iregex`), or a new one there
    (`gh issue create -R ltr8-io/ltr8-iregex`): the defect or the goal, with its reproduction. The issue is the record
@@ -91,13 +91,18 @@ nothing; only a release waits for the owner's word (Releasing).
    and the pull request is assessed again. A pull request of documentation alone needs no assessment.
 8. The manager merges it, once its assessment is clean, with a merge commit: `gh pr merge <n> --merge`. The hub issue
    stays open, and links the pull request.
+9. Once the hub issue is closed, the manager deletes the branches merged for it, on GitHub
+   (`git push origin --delete <branch>`) and in the local clone (`git branch -d <branch>`, which refuses a branch
+   that is not merged). The merge commit keeps a branch's history on `main`. An unmerged branch is never deleted this
+   way.
 
 The checks before a pull request is opened:
 
 - `scripts/fetch-suite.sh`, then `./gradlew build` and `./gradlew publishToMavenLocal` on Java 21 and on the newest
-  Java installed, `JAVA_HOME` set to each. The build compiles for 21 whichever JDK runs it, runs Javadoc under doclint,
-  so a dangling `{@link}` fails it, and runs the tests, the conformance suite among them, on that JDK. The count of
-  tests that ran comes from `build/test-results`, not the last line of the output.
+  released Java installed, not an early-access build, `JAVA_HOME` set to each, as CI runs 21 and the newest released
+  Java. The build compiles for 21 whichever JDK runs it, runs Javadoc under doclint, so a dangling `{@link}` fails
+  it, and runs the tests, the conformance suite among them, on that JDK. The count of tests that ran comes from
+  `build/test-results`, not the last line of the output.
 - A fix's test fails without the fix: undo the change to the main code in the working tree, run the new test and see
   it fail, then restore the change. The pull request says this was done. A test that passes either way guards nothing.
 - `scripts/check-line-length.sh main` reports no line the branch adds over 125 characters. A long line already in a
@@ -141,8 +146,11 @@ released is the project's, set at the hub, and every port releases it together, 
 - Public API (`IRegex`, `IRegexSyntaxException`) is the one place a comment says what: what a caller may pass and what
   comes back. Javadoc and the README describe RFC 9485 in words that read without the RFC, with no section numbers.
 - A behaviour is pinned by a test that asserts results exactly, and a fix's test is shown to fail without the fix.
-- Lines are at most 125 characters, comments and code. Java and Kotlin indent by four spaces, Markdown, shell and
-  YAML by two; files are UTF-8 with LF line ends and a final newline. `.editorconfig` states the same for an editor.
+- Lines are at most 125 characters, comments and code; a Markdown table row or a line holding a URL may run longer,
+  as `scripts/check-line-length.sh` allows. Java and Kotlin indent by four spaces, Markdown, shell and YAML by two.
+  Files are UTF-8 with LF line ends and a final newline, and carry no trailing whitespace but in Markdown, where it
+  can end a line. The Gradle wrapper's files, `gradlew` and `gradlew.bat` among them, are Gradle's own and exempt:
+  `gradlew.bat` has CRLF line ends, and both have longer lines. `.editorconfig` states the same for an editor.
 - No literal control, BOM, NEL, LS or PS character and no lone surrogate in source or tests: `\uXXXX` escapes.
 
 ## Invariants
