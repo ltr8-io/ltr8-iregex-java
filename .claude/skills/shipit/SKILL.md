@@ -1,15 +1,15 @@
 ---
 name: shipit
 description: Take finished code work in this repo from working tree to an open, CI-green pull request - the pre-PR
-  checklist (tests and build on Java 21 and the latest Java, line length, comments, README, BACKLOG sweep), then issue,
-  branch, commit, PR, and a CI result verified against the HEAD commit. Use when the user says "ship it", "same flow",
-  "issue, branch, PR", or asks to open a PR for a change touching Java sources, tests or the build.
+  checklist (tests and build on Java 21 and the latest Java, line length, comments, README, sweep of the hub's issues),
+  then the hub issue, branch, commit, PR, and a CI result verified against the HEAD commit. Use when the user says
+  "ship it", "same flow", "issue, branch, PR", or asks to open a PR for a change touching Java sources, tests or the build.
 ---
 
 # Ship a change
 
 The flow for **code work** — anything touching Java sources, tests or the build. A small doc-only tidy (`README.md`,
-`BACKLOG.md`, `CLAUDE.md`, `harness/README.md`) skips all of it: commit directly on `main` when asked to commit.
+`CLAUDE.md`, `harness/README.md`) skips all of it: commit directly on `main` when asked to commit.
 
 Two stops are built in, and neither is optional:
 
@@ -37,14 +37,18 @@ Run these and report the results; fix what fails.
 6. **`CLAUDE.md`'s invariants are updated only if an invariant changed**, and each still names the test that holds it.
 7. **A change to how `NfaProgram` matches is measured**, before and after, with `harness/` (`AllocBench`, `TimeBench`,
    `LimitTime`), on both Javas. A figure the README or `CLAUDE.md` quotes is restated if it moved.
-8. **Sweep `BACKLOG.md`.** Ask of *each* entry "does this branch make it false?" — not only the entry the work started
-   from. Remove settled entries whole, and a heading left empty with them.
+8. **Sweep the hub's open issues**, which are the outstanding work (`gh issue list -R ltr8-io/ltr8-iregex`). Ask of
+   *each* "does this branch make it false?" — not only the issue the work started from — and name in the report each
+   one it settles. Closing them is the hub's.
 
 ## 2. Issue, branch, commit, PR
 
-1. `gh issue create` — the defect or the goal, with the reproduction. The issue is the durable record of *why*.
+1. The issue at the hub, `ltr8-io/ltr8-iregex`, that the work starts from (`gh issue view <n> -R ltr8-io/ltr8-iregex`),
+   or `gh issue create -R ltr8-io/ltr8-iregex` where there is none — the defect or the goal, with the reproduction. The
+   issue is the durable record of *why*.
 2. Branch off `main`.
-3. One commit (or the cadence the user set); message ends `Closes #N`, then the co-author line.
+3. One commit (or the cadence the user set); message ends `Refs ltr8-io/ltr8-iregex#N`, then the co-author line. Never
+   a closing keyword: the issue stays open until every port it names has released the fix, and the hub closes it.
 4. `git push -u origin <branch>`, then `gh pr create --base main`.
 
 ## 3. CI, verified against HEAD
@@ -63,4 +67,5 @@ Report the PR link and the conclusion for that SHA. Then stop.
 
 ## 4. On the user's word to merge
 
-`gh pr merge <n> --merge` — a merge commit, which keeps the branch visible in history. Then check the issue closed.
+`gh pr merge <n> --merge` — a merge commit, which keeps the branch visible in history. The hub issue stays open, the
+pull request linked from it; closing it is the hub's, at release.

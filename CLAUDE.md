@@ -4,8 +4,15 @@ A Java library, `io.ltr8.iregex`: `IRegexParser` reads a pattern into a tree, an
 matches whole strings against it without backtracking. It depends on nothing. Never delegate to `java.util.regex`:
 it is a laxer superset and not ReDoS-safe.
 
-`README.md` is the account a consumer reads. `BACKLOG.md` is the outstanding work and nothing else: an item that
-ships comes out entirely.
+`README.md` is the account a consumer reads. Outstanding work is the hub's issues, and this repository keeps no list
+of its own.
+
+This repository is a port of the ltr8-iregex project, managed from its hub, `../ltr8-iregex` (`ltr8-io/ltr8-iregex`),
+whose `CLAUDE.md` describes the flow across repositories. A change starts from an issue at the hub, which commits and
+pull requests reference as `ltr8-io/ltr8-iregex#N` and never close: the hub closes it once every port it names has
+released the fix. Issues are off in this repository, and third parties cannot open pull requests here. The version
+is the project's, in lockstep: the same number means the same behaviour in every port, and a release here is part of
+a release of every port, on the owner's word.
 
 The library was developed as the module `ltr8-regex` of the TSON Java implementation. A commit imported from there
 carries an `Imported-from:` trailer naming the original, and the issue and pull-request numbers in its message are
@@ -33,15 +40,17 @@ run each.
 
 ## Shipping a change
 
-Code work follows the `/shipit` skill (`.claude/skills/shipit`): issue, branch off `main`, PR, CI green for the head
-commit, and a merge commit on the owner's word. Two stops hold on every change: before each commit, and at the open
+Code work follows the `/shipit` skill (`.claude/skills/shipit`): the hub issue, branch off `main`, PR, CI green for the
+head commit, and a merge commit on the owner's word. Two stops hold on every change: before each commit, and at the open
 PR. A merge is never unprompted, and the word to merge one PR is not the word for the next. A small change to prose
 alone commits to `main` when the owner says to commit.
 
 ## Releasing
 
 A release goes to Maven Central as one signed archive, and once published it is permanent: no step here is taken
-without the owner's word for that version. Only Gradle's own plugins take part; the upload is `curl`.
+without the owner's word for that version. The version released is the project's, set at the hub, and every port
+releases it together (the hub's `CLAUDE.md`); a prerelease is this port's own. Only Gradle's own plugins take part; the
+upload is `curl`.
 
 1. A change through `/shipit` sets `version` in `build.gradle.kts` to the release, and its merge commit is tagged
    `v<version>`.
