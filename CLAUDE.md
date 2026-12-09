@@ -61,20 +61,67 @@ run each.
 
 ## Shipping a change
 
-Code work follows the `/shipit` skill (`.claude/skills/shipit`): the hub issue, branch off `main`, PR, CI green for the
-head commit, and a merge commit on the owner's word. Two stops hold on every change: before each commit, and at the open
-PR. A merge is never unprompted, and the word to merge one PR is not the word for the next. A small change to prose
-alone commits to `main` when the owner says to commit.
+Every change reaches `main` through a pull request, prose included, and nothing is committed to `main` directly.
+`main` is protected: it takes only a pull request whose checks passed, and the checks required are CI's jobs by the
+names its matrix gives them, `Java 21` and `Java 27`, which move when the matrix does. A commit to a branch waits for
+nothing; only a release waits for the owner's word (Releasing).
+
+1. The hub issue the work starts from (`gh issue view <n> -R ltr8-io/ltr8-iregex`), or a new one there
+   (`gh issue create -R ltr8-io/ltr8-iregex`): the defect or the goal, with its reproduction. The issue is the record
+   of why.
+2. A branch off an up-to-date `main`.
+3. The checks below, all passing, before the pull request is opened.
+4. Each commit's message ends `Refs ltr8-io/ltr8-iregex#N`, and the pull request names the issue the same way. Never
+   a closing keyword (`Closes`, `Fixes`): the issue stays open until every port it names has released the fix, and
+   the hub closes it.
+5. `git push -u origin <branch>`, then `gh pr create --base main`.
+6. A CI result is believed only once it is matched to the head commit's SHA. `gh pr checks --watch` can return at once
+   with the previous commit's finished run:
+
+   ```
+   SHA=$(git rev-parse HEAD)
+   gh run list --branch "$(git branch --show-current)" --json headSha,databaseId,status,conclusion \
+     --jq ".[] | select(.headSha == \"$SHA\")"
+   gh run watch <id> --exit-status        # never piped: a pipe reports the last command's status
+   gh run view <id> --json headSha,status,conclusion
+   ```
+
+7. A pull request of code is assessed by an agent that did not write it, given the project and the pull request and
+   nothing else: not the writer's session, nor the manager's brief or conclusions. A finding goes back to the writer,
+   and the pull request is assessed again. A pull request of documentation alone needs no assessment.
+8. The manager merges it, once its assessment is clean, with a merge commit: `gh pr merge <n> --merge`. The hub issue
+   stays open, and links the pull request.
+
+The checks before a pull request is opened:
+
+- `scripts/fetch-suite.sh`, then `./gradlew build` and `./gradlew publishToMavenLocal` on Java 21 and on the newest
+  Java installed, `JAVA_HOME` set to each. The build compiles for 21 whichever JDK runs it, runs Javadoc under doclint,
+  so a dangling `{@link}` fails it, and runs the tests, the conformance suite among them, on that JDK. The count of
+  tests that ran comes from `build/test-results`, not the last line of the output.
+- A fix's test fails without the fix: undo the change to the main code in the working tree, run the new test and see
+  it fail, then restore the change. The pull request says this was done. A test that passes either way guards nothing.
+- `scripts/check-line-length.sh main` reports no line the branch adds over 125 characters. A long line already in a
+  touched file is not the change's to fix.
+- The comments of every edited file say why, never what (Conventions): those the edit made untrue or needless are
+  deleted, and none describes the change.
+- `README.md` says what the library now does. A change a caller can see changes the README in the same pull request:
+  the public types, the limits, the refusals, the figures for time and allocation.
+- The invariants below hold, each still naming the test that holds it, and change only where an invariant changed.
+- A change to how `NfaProgram` matches is measured before and after with `harness/` (`AllocBench`, `TimeBench`,
+  `LimitTime`) on both Javas, and a figure the README or this file quotes is restated if it moved.
+- The hub's open issues are swept (`gh issue list -R ltr8-io/ltr8-iregex`): of each, not only the one the work started
+  from, whether the branch settles it or makes it false. The pull request names each it settles; closing them is the
+  hub's.
 
 ## Releasing
 
-A release goes to Maven Central as one signed archive, and once published it is permanent: no step here is taken
-without the owner's word for that version. The version released is the project's, set at the hub, and every port
-releases it together (the hub's `CLAUDE.md`); a prerelease is this port's own. Only Gradle's own plugins take part; the
-upload is `curl`.
+A release goes to Maven Central as one signed archive, and once published it is permanent: a release waits for the
+owner's word for that version, its tag and its publishing alike, and publishing is the owner's own act. The version
+released is the project's, set at the hub, and every port releases it together, by the rules of the hub's
+`docs/releasing.md`; a prerelease is this port's own. Only Gradle's own plugins take part; the upload is `curl`.
 
-1. A change through `/shipit` sets `version` in `build.gradle.kts` to the release, and its merge commit is tagged
-   `v<version>`.
+1. A pull request, by Shipping a change, sets `version` in `build.gradle.kts` to the release, and on the owner's word
+   its merge commit is tagged `v<version>`.
 2. `./gradlew centralBundle`, on that tag, makes `build/central/ltr8-iregex-<version>-central-bundle.zip`: the jars,
    the POM and the module metadata, each with its signature and checksums. It refuses a snapshot. The signer is the
    `gpg` on the path, with its default key or the one `signing.gnupg.keyName` names in `~/.gradle/gradle.properties`.
@@ -83,7 +130,7 @@ upload is `curl`.
 3. `scripts/upload-central-bundle.sh <the zip>` uploads it, with a Central Portal user token in
    `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD`. Maven Central validates the bundle and holds it.
 4. The owner publishes the held deployment in the Central Portal. Nothing else publishes it.
-5. A change sets `version` to the next snapshot, and the README's coordinates name the version released.
+5. A pull request sets `version` to the next snapshot, and the README's coordinates name the version released.
 
 ## Conventions
 
