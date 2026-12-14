@@ -132,7 +132,8 @@ class ExpansionLimitTest {
     void aCopyCostsTheInstructionsItAddsNotTheLengthOfItsAtom() {
         String pattern = "(" + "()".repeat(100_000) + "a){199998}";
         assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
-            IRegex regex = IRegex.parse(pattern);
+            // Longer than any parser admits, so that a walk of the atom for each copy would not finish.
+            IRegex regex = IRegex.compile(pattern, Character::getType);
             assertTrue(regex.matches("a".repeat(199_998)));
             assertFalse(regex.matches("a".repeat(199_997)));
         });

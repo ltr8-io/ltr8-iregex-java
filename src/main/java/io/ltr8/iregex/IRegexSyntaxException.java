@@ -16,9 +16,10 @@
 package io.ltr8.iregex;
 
 /**
- * Thrown by {@link IRegex#parse} when a pattern is not an I-Regexp: outside the grammar RFC 9485 defines, or within
- * it and compiling to more than the expansion limit allows or nesting groups deeper than the nesting limit (see
- * {@link IRegex}). {@link IRegex#matches} never throws it.
+ * Thrown by {@link IRegex#parse} and {@link IRegexParser#parse} when a pattern is not an I-Regexp: outside the grammar
+ * RFC 9485 defines, or within it and compiling to more than the expansion limit allows or nesting groups deeper than the
+ * nesting limit (see {@link IRegex}). {@link IRegex#matches} never throws it, and a pattern refused for its length is an
+ * {@link IRegexConstraintException}.
  */
 public final class IRegexSyntaxException extends RuntimeException {
 
@@ -60,7 +61,7 @@ public final class IRegexSyntaxException extends RuntimeException {
         return description;
     }
 
-    /** The pattern refused, as passed to {@link IRegex#parse}. */
+    /** The pattern refused, as passed to the parse. */
     public String pattern() {
         return pattern;
     }
@@ -97,6 +98,12 @@ public final class IRegexSyntaxException extends RuntimeException {
      */
     private static boolean isBidiControl(int c) {
         return c == 0x061C || c == 0x200E || c == 0x200F || (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069);
+    }
+
+    /** {@code pattern} as a message shows it from its start. */
+    static String excerpt(String pattern) {
+        // Cut first, to no fewer than the code points shown and one more, so that the cost is not the pattern's length.
+        return excerpt(pattern.substring(0, Math.min(pattern.length(), 2 * (EXCERPT + 1))), 0);
     }
 
     private static String excerpt(String pattern, int position) {

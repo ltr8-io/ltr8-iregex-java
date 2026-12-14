@@ -16,9 +16,11 @@
 import io.ltr8.iregex.*;
 
 public class Depth {
+    static final IRegexParser LONGEST = IRegex.parser().maxLength(8192).build();
+
     static String where(String p) {
         try {
-            IRegex.parse(p).matches("a");
+            LONGEST.parse(p).matches("a");
             return "ok";
         } catch (StackOverflowError e) {
             StackTraceElement[] st = e.getStackTrace();
@@ -28,6 +30,8 @@ public class Depth {
             return "SOE, frames (top 1024 kept): " + counts;
         } catch (IRegexSyntaxException e) {
             return "refused " + e.description();
+        } catch (IRegexConstraintException e) {
+            return "refused " + e.description();
         }
     }
 
@@ -36,8 +40,9 @@ public class Depth {
         while (lo < hi) {
             int mid = (lo + hi + 1) >>> 1;
             String r;
-            try { IRegex.parse(gen.apply(mid)).matches("a"); r = "ok"; }
-            catch (StackOverflowError e) { r = "soe"; } catch (IRegexSyntaxException e) { r = "ok"; }
+            try { LONGEST.parse(gen.apply(mid)).matches("a"); r = "ok"; }
+            catch (StackOverflowError e) { r = "soe"; }
+            catch (IRegexSyntaxException | IRegexConstraintException e) { r = "ok"; }
             if (r.equals("ok")) lo = mid; else hi = mid - 1;
         }
         return lo;

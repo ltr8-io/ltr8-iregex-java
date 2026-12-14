@@ -60,14 +60,52 @@ try {
 |---------------------------------------|-----------------------------------------------------------------------|
 | Parse a pattern                       | `IRegex.parse(String)`, throwing `IRegexSyntaxException`              |
 | Parse, judging `\p{..}` by your data  | `IRegex.parse(String, IntUnaryOperator)`                              |
+| Parse with options                    | `IRegex.parser()`, its options, `build()`, then `IRegexParser.parse(String)` |
 | Test a whole string                   | `IRegex.matches(CharSequence)`                                        |
 | Get the source back                   | `IRegex.pattern()`, and `toString()`                                  |
 | Where and why a pattern was refused   | `IRegexSyntaxException.position()`, `description()`, `getMessage()`   |
 | The pattern refused, whole            | `IRegexSyntaxException.pattern()`                                     |
+| Why a pattern's length was refused    | `IRegexConstraintException.constraint()`, `description()`, `getMessage()`, `pattern()` |
 
-Those are the only two public types. Two `IRegex` are equal when their patterns are equal and they judge
-categories by the same source, so a parsed pattern serves as a cache key; every pattern parsed without a source
-shares one.
+Those types, with `IRegexParser.Builder` and the enum `IRegexConstraintException.Constraint`, are the only public ones.
+Two `IRegex` are equal when their patterns are equal and they judge categories by the same source, whatever options each
+was parsed with, so a parsed pattern serves as a cache key; every pattern parsed without a source shares one.
+
+## The length of a pattern
+
+| What is parsed | Greatest length by default | Upper bound |
+|----------------|---------------------------:|------------:|
+| A pattern      |                      1,024 |       8,192 |
+
+The limit is this library's, and not RFC 9485's, which gives a pattern no greatest length. It protects a program that
+takes patterns from elsewhere and sets no limit of its own. A length is the pattern's in UTF-8, in bytes, whatever the
+language of the port, so that every port refuses the same patterns: a character of ASCII is one, any other two to four,
+and a lone surrogate counts as three. A caller who needs longer patterns makes a parser that admits them, once, and
+parses any number with it:
+
+```java
+IRegexParser parser = IRegex.parser().maxLength(4_096).build();
+IRegex skus = parser.parse(longPattern);      // up to 4,096 bytes of UTF-8
+```
+
+- `maxLength` is from 1 to 8,192, and `minLength`, 0 by default, from 0 to the `maxLength`. `build()` throws
+  `IllegalArgumentException` for any other. `generalCategory` is the [source of categories](#supplying-the-categories).
+- **A pattern of a refused length is not malformed**, so its refusal is another exception. `IRegexConstraintException`
+  names the option that refused it, `MIN_LENGTH` or `MAX_LENGTH`, and has no position. It extends
+  `IllegalArgumentException`, and neither it nor `IRegexSyntaxException` extends the other:
+
+  ```java
+  try {
+      IRegex.parse("a".repeat(1_025));
+  } catch (IRegexConstraintException e) {
+      e.constraint();    // MAX_LENGTH
+      e.description();   // pattern is longer than the maximum length of 1024 in UTF-8 bytes
+  }
+  ```
+- **The length is judged first**, and then the grammar and the two fixed limits: on
+  [how far a pattern expands and how deeply it nests](#rules-a-newcomer-meets). No option raises those.
+- **A pattern past 8,192 is not read by this library**, and no value lifts the limit. It takes a parser of one's own.
+- An input to `matches` has no limit.
 
 ## Conformance to RFC 9485
 
@@ -196,15 +234,16 @@ point and the answer.
 - **Parse once, match many.** `IRegex.parse` validates the pattern and compiles it to an automaton that every
   `matches` reuses. An `IRegex` is immutable and may be shared between threads.
 - **Errors are unchecked, and come only from `parse`.** `IRegexSyntaxException` extends `RuntimeException`, and
-  `matches` never throws it. `position()` is the index, counted in code points from 0, of the first code point of
-  the construct refused: the `\` of an escape, the `[` of a class, the `(` of a group, the first character of a
-  class range, the quantifier of a piece. A construct cut short by the end of the pattern is reported at its start.
-  `description()` is the reason alone; `getMessage()` adds the position and the pattern.
+  `matches` throws neither it nor `IRegexConstraintException`. `position()` is the index, counted in code points from
+  0, of the first code point of the construct refused: the `\` of an escape, the `[` of a class, the `(` of a group,
+  the first character of a class range, the quantifier of a piece. A construct cut short by the end of the pattern is
+  reported at its start. `description()` is the reason alone; `getMessage()` adds the position and the pattern.
 - **A refusal's message can be logged whatever the pattern.** `getMessage()` shows a pattern longer than 64 code
-  points as the 64 around the position refused, each end cut off marked `...`, and shows a control character
-  (U+0000 to U+001F, U+007F to U+009F), U+2028, U+2029, a bidirectional control (U+061C, U+200E, U+200F, U+202A to
-  U+202E, U+2066 to U+2069) or a lone surrogate as `\uXXXX`, in the pattern and in the description alike, so a
-  pattern cannot break, forge or reorder a line of a log. `pattern()` is the pattern exactly as passed:
+  points as the 64 around the position refused, each end cut off marked `...`, and shows a control character (U+0000
+  to U+001F, U+007F to U+009F), U+2028, U+2029, a bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E,
+  U+2066 to U+2069) or a lone surrogate as `\uXXXX`, in the pattern and in the description alike, so a pattern cannot
+  break, forge or reorder a line of a log. A pattern refused for its length is shown the same way, from its start.
+  `pattern()` is the pattern exactly as passed:
 
   ```java
   try {

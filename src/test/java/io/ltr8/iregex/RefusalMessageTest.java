@@ -119,11 +119,15 @@ class RefusalMessageTest {
                 arguments("a".repeat(1_000_000) + "\\d", 1_000_000, "..." + "a".repeat(62) + "\\d"));
     }
 
-    /** A pattern longer than 64 code points is shown as 64 about the position, a cut end marked. */
+    /**
+     * A pattern longer than 64 code points is shown as 64 about the position, a cut end marked; the last is longer than
+     * any parser admits.
+     */
     @ParameterizedTest
     @MethodSource("longPatterns")
     void showsALongPatternAboutThePosition(String pattern, int position, String shown) {
-        IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class, () -> IRegex.parse(pattern));
+        IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class,
+                () -> IRegex.compile(pattern, Character::getType));
         assertEquals(position, e.position());
         assertEquals("'\\d' is not a valid I-Regexp escape (at position " + position + " in \"" + shown + "\")",
                 e.getMessage());

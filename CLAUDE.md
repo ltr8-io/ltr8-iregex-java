@@ -1,8 +1,8 @@
 # ltr8-iregex — RFC 9485 I-Regexp
 
-A Java library, `io.ltr8.iregex`: `PatternReader` reads a pattern into a tree, and `NfaProgram` compiles the tree and
-matches whole strings against it without backtracking. It depends on nothing. Never delegate to `java.util.regex`:
-it is a laxer superset and not ReDoS-safe.
+A Java library, `io.ltr8.iregex`: `IRegexParser` judges a pattern's length, `PatternReader` reads the pattern into a
+tree, and `NfaProgram` compiles the tree and matches whole strings against it without backtracking. It depends on
+nothing. Never delegate to `java.util.regex`: it is a laxer superset and not ReDoS-safe.
 
 `README.md` is the account a consumer reads. Outstanding work is the hub's issues, and this repository keeps no list
 of its own.
@@ -162,8 +162,9 @@ released is the project's, set at the hub, and every port releases it together, 
 - **A comment says why, never what.** The code says what it does and a test's name says what must hold. A comment
   earns its place with the invariant a reader would break or the reason the obvious alternative is wrong. Present
   tense, current contract: no dates, no "used to", no "no longer". An edit deletes the comments it makes untrue.
-- Public API (`IRegex`, `IRegexSyntaxException`) is the one place a comment says what: what a caller may pass and what
-  comes back. Javadoc and the README describe RFC 9485 in words that read without the RFC, with no section numbers.
+- Public API (`IRegex`, `IRegexParser` and the two exceptions) is the one place a comment says what: what a caller may
+  pass and what comes back. Javadoc and the README describe RFC 9485 in words that read without the RFC, with no
+  section numbers.
 - A behaviour is pinned by a test that asserts results exactly, and a fix's test is shown to fail without the fix.
 - Lines are at most 125 characters, comments and code; a Markdown table row or a line holding a URL may run longer,
   as `scripts/check-line-length.sh` allows. Java and Kotlin indent by four spaces, Markdown, shell and YAML by two.
@@ -186,9 +187,15 @@ Each is easy to break silently; the test that holds it is named.
   neither detects nor reports a version; a test of a category uses a code point whose category is the same on every
   supported Java (`GeneralCategoryTest`). A source's answer that is no constant, or is `SURROGATE`, is an
   `IllegalArgumentException` from `matches` (`CategorySourceTest`).
-- The syntax tree (`RegexNode`, `RegexCategory`) is not exported; `IRegex` and `IRegexSyntaxException` are the only
-  public types, with exactly the public members `IRegexTest.onlyIRegexAndItsExceptionArePublic` lists.
-- `parse` judges the expansion limit and compiles; `matches` never throws `IRegexSyntaxException`. `NfaProgram.size`
+- The syntax tree (`RegexNode`, `RegexCategory`) is not exported; `IRegex`, `IRegexParser` with its `Builder`,
+  `IRegexSyntaxException` and `IRegexConstraintException` with its `Constraint` are the only public types, with exactly
+  the public members `IRegexTest.onlyIRegexItsParserAndItsExceptionsArePublic` lists.
+- Every public parse judges the pattern's length first, in `IRegexParser.parse`, in bytes of UTF-8: 1,024 by default
+  and 8,192 at most (`PatternLengthTest`, and the conformance suite's `lengths` family). `IRegex.compile` judges none:
+  `IRegexParser` calls it, and so does a test that needs a pattern longer than any parser admits.
+- `IRegexConstraintException` has no position, and neither it nor `IRegexSyntaxException` extends the other
+  (`IRegexTest`, `PatternLengthTest`).
+- `parse` judges the expansion limit and compiles; `matches` throws neither of the parse's exceptions. `NfaProgram.size`
   and its builder count alike, which `compile` checks on every pattern (`ExpansionLimitTest`).
 - The builder walks each node once and makes a later copy of an atom by moving the first copy's instructions, never
   by walking it again, and skips the copies of an atom that emits nothing: compiling costs the tree and the

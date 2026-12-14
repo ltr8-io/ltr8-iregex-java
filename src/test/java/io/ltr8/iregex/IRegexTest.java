@@ -157,9 +157,9 @@ class IRegexTest {
         assertEquals("input", input.getMessage());
     }
 
-    /** Every class of the package, read from where its classes were loaded, is internal but the two. */
+    /** Every class of the package, read from where its classes were loaded, is internal but those named. */
     @Test
-    void onlyIRegexAndItsExceptionArePublic() throws Exception {
+    void onlyIRegexItsParserAndItsExceptionsArePublic() throws Exception {
         Path root = Path.of(IRegex.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         String packageName = IRegex.class.getPackageName();
         Path dir = root.resolve(packageName.replace('.', '/'));
@@ -180,12 +180,19 @@ class IRegexTest {
             }
         }
         assertTrue(classes > 10, "found " + classes + " classes in " + dir);
-        assertEquals(Set.of("IRegex", "IRegexSyntaxException"), exported);
+        assertEquals(Set.of("IRegex", "IRegexParser", "Builder", "IRegexSyntaxException", "IRegexConstraintException",
+                "Constraint"), exported);
 
-        assertEquals(Set.of("parse(String)", "parse(String,IntUnaryOperator)", "matches(CharSequence)", "pattern()",
-                "toString()", "equals(Object)", "hashCode()"), publicMembers(IRegex.class));
+        assertEquals(Set.of("parse(String)", "parse(String,IntUnaryOperator)", "parser()", "matches(CharSequence)",
+                "pattern()", "toString()", "equals(Object)", "hashCode()"), publicMembers(IRegex.class));
         assertEquals(Set.of("description()", "pattern()", "position()", "getMessage()"),
                 publicMembers(IRegexSyntaxException.class));
+        assertEquals(Set.of("parse(String)"), publicMembers(IRegexParser.class));
+        assertEquals(Set.of("minLength(int)", "maxLength(int)", "generalCategory(IntUnaryOperator)", "build()"),
+                publicMembers(IRegexParser.Builder.class));
+        // No position: no character of a pattern refused for its length is at fault.
+        assertEquals(Set.of("constraint()", "description()", "pattern()", "getMessage()"),
+                publicMembers(IRegexConstraintException.class));
     }
 
     /** Public, and public all the way out, so that code outside the package can name it. */
