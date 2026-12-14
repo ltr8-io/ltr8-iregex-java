@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The least and the greatest length of a pattern, in what the conformance suite's {@code lengths} family leaves to the
- * port: how a length is counted, the refusals' types, and the parser a caller makes.
+ * port: the figures, the refusals' types, and the parser a caller makes.
  */
 class PatternLengthTest {
 
@@ -48,42 +48,6 @@ class PatternLengthTest {
         assertRefused("pattern is longer than the maximum length of 8192 in UTF-8 bytes", smile.repeat(2_048) + "a",
                 longest);
         assertThrows(IllegalArgumentException.class, () -> IRegex.parser().maxLength(8_193).build());
-    }
-
-    /**
-     * Every text of up to four characters, of one to four bytes and the lone surrogate's three, under every limit
-     * about its length: the count is the same whether a comparison of its {@code char}s or a count of bytes judges it.
-     */
-    @Test
-    void aLengthIsCountedInBytesOfUtf8() {
-        String[] characters = {"a", "\u00E9", "\u20AC", "\uD83D\uDE00", "\uD800"};
-        int[] bytes = {1, 2, 3, 4, 3};
-        for (int text = 0; text < 5 * 5 * 5 * 5; text++) {
-            StringBuilder pattern = new StringBuilder();
-            int length = 0;
-            for (int rest = text; rest > 0; rest /= 5) {
-                pattern.append(characters[rest % 5]);
-                length += bytes[rest % 5];
-            }
-            for (int limit = 1; limit <= 18; limit++) {
-                assertEquals(length > limit ? Constraint.MAX_LENGTH : null,
-                        refusal(IRegex.parser().maxLength(limit), pattern.toString()), pattern + " at most " + limit);
-                assertEquals(length < limit ? Constraint.MIN_LENGTH : null,
-                        refusal(IRegex.parser().minLength(limit), pattern.toString()), pattern + " at least " + limit);
-            }
-        }
-    }
-
-    /** The constraint that refuses {@code pattern}, or null: one with a lone surrogate is no I-Regexp either way. */
-    private static Constraint refusal(IRegexParser.Builder options, String pattern) {
-        try {
-            options.build().parse(pattern);
-            return null;
-        } catch (IRegexConstraintException e) {
-            return e.constraint();
-        } catch (IRegexSyntaxException e) {
-            return null;
-        }
     }
 
     private static void assertRefused(String description, String pattern, IRegexParser parser) {

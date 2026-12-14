@@ -191,8 +191,9 @@ Each is easy to break silently; the test that holds it is named.
   `IRegexSyntaxException` and `IRegexConstraintException` with its `Constraint` are the only public types, with exactly
   the public members `IRegexTest.onlyIRegexItsParserAndItsExceptionsArePublic` lists.
 - Every public parse judges the pattern's length first, in `IRegexParser.parse`, in bytes of UTF-8: 1,024 by default
-  and 8,192 at most (`PatternLengthTest`, and the conformance suite's `lengths` family). `IRegex.compile` judges none:
-  `IRegexParser` calls it, and so does a test that needs a pattern longer than any parser admits.
+  and 8,192 at most (`PatternLengthTest`, and the conformance suite's `lengths` family). `Utf8Length` has the two checks,
+  each a yes or a no (`Utf8LengthTest`). `IRegex.compile` judges no length: `IRegexParser` calls it, and so does a test
+  that needs a pattern longer than any parser admits.
 - `IRegexConstraintException` has no position, and neither it nor `IRegexSyntaxException` extends the other
   (`IRegexTest`, `PatternLengthTest`).
 - `parse` judges the expansion limit and compiles; `matches` throws neither of the parse's exceptions. `NfaProgram.size`
