@@ -286,8 +286,10 @@ class ConformanceSuiteTest {
         Refusal d = declined.refused();
         String other = d.constraint().equals("MIN_LENGTH") ? "MAX_LENGTH" : "MIN_LENGTH";
         Map<String, Case> planted = Map.ofEntries(
-                entry("a match said to be a reject", accepting(accepted, List.of(), accepted.matches())),
-                entry("a reject said to be a match", accepting(accepted, accepted.rejects(), List.of())),
+                entry("a match said to be a reject", accepting(accepted,
+                        accepted.matches(), joined(accepted.rejects(), accepted.matches()))),
+                entry("a reject said to be a match", accepting(accepted,
+                        joined(accepted.matches(), accepted.rejects()), accepted.rejects())),
                 entry("an accepted pattern said to be refused", refusing(accepted, r)),
                 entry("an accepted pattern said to be refused for its length", refusing(accepted, d)),
                 entry("a refusal said to be accepted", accepting(refused, List.of(), List.of())),
@@ -316,6 +318,10 @@ class ConformanceSuiteTest {
 
     private static Case first(List<Case> suite, Predicate<Case> pick) {
         return suite.stream().filter(pick).findFirst().orElseThrow();
+    }
+
+    private static List<String> joined(List<String> first, List<String> last) {
+        return Stream.concat(first.stream(), last.stream()).toList();
     }
 
     private static Case refusing(Case c, Refusal refused) {
