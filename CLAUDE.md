@@ -181,7 +181,7 @@ Each is easy to break silently; the test that holds it is named.
 - The port passes the project's conformance suite at the hub commit `SUITE_PIN` names, every case, skipping none: a
   Java string holds a lone surrogate (`ConformanceSuiteTest`). A failing case is a defect of the port or of the case,
   and either is a hub issue; neither the reader nor the case is bent to pass. Moving the pin is a change like any
-  other, from a hub issue.
+  other, from a hub issue, and moves the number of cases of each family, which the reader asserts in `EXPECTED`.
 - `\p{..}` is answered by the running JDK (`Character.getType`) unless the caller passes a source of categories in
   its constants: choosing a Java version chooses the Unicode version. The module carries no category table and
   neither detects nor reports a version; a test of a category uses a code point whose category is the same on every

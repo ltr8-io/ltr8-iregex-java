@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.IntUnaryOperator;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static java.util.Map.entry;
@@ -58,6 +59,21 @@ class ConformanceSuiteTest {
     // The suite's rule skips a case holding a lone surrogate only where the port's strings cannot hold one, and a
     // Java string can: every case is run.
     private static final int SKIPPED = 0;
+
+    // The cases of each family, as they are at the commit SUITE_PIN names and no other, so that a case the suite or this
+    // reader loses fails a test. They move with the pin.
+    private static final Map<String, Integer> EXPECTED = Map.ofEntries(
+            entry("categories-default", 176),
+            entry("categories-shared", 363),
+            entry("classes", 94),
+            entry("code-points", 48),
+            entry("corpus", 13_524),
+            entry("grammar", 154),
+            entry("lengths", 204),
+            entry("limits", 465),
+            entry("quamina", 997),
+            entry("quantifiers", 92),
+            entry("refusals", 398));
 
     private static final Pattern COMMIT = Pattern.compile("[0-9a-f]{40}");
     private static final Pattern NAME = Pattern.compile("[a-z0-9-]+(\\.[a-z0-9-]+)*");
@@ -196,15 +212,28 @@ class ConformanceSuiteTest {
             if (totals.files != files.size() || totals.failed > 0 || totals.faults > 0) {
                 fail(report + (totals.files != files.size() ? " of the " + files.size() + " the suite holds" : ""));
             }
+            assertEquals(new TreeSet<>(EXPECTED.keySet()), families(files), "the families of the suite");
+            assertEquals(totals.run, totals.passed + totals.failed, "the cases run, and those that passed or failed");
+            assertEquals(EXPECTED.values().stream().mapToInt(Integer::intValue).sum(), totals.run, "the cases run");
         }));
         return tests;
     }
 
+    private static Set<String> families(List<Path> files) {
+        return files.stream().map(p -> family(p.getFileName().toString())).collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private static String family(String file) {
+        return file.substring(0, file.length() - ".json".length());
+    }
+
     private static void run(SuiteFile file, Totals totals) {
         List<String> failures = new ArrayList<>();
+        int run = 0;
         int passed = 0;
         for (Case c : file.cases()) {
             List<String> differences = judge(c);
+            run++;
             if (differences.isEmpty()) {
                 passed++;
             } else {
@@ -212,13 +241,13 @@ class ConformanceSuiteTest {
             }
         }
         totals.files++;
-        totals.run += file.cases().size();
+        totals.run += run;
         totals.passed += passed;
         totals.failed += failures.size();
         totals.faults += file.faults().size();
         if (!file.faults().isEmpty() || !failures.isEmpty()) {
             StringBuilder report = new StringBuilder(file.name() + ": "
-                    + counts(file.cases().size(), passed, failures.size(), file.faults().size()));
+                    + counts(run, passed, failures.size(), file.faults().size()));
             for (String fault : file.faults()) {
                 report.append("\n  fault of the suite: ").append(fault);
             }
@@ -227,6 +256,7 @@ class ConformanceSuiteTest {
             }
             fail(report.toString());
         }
+        assertEquals(EXPECTED.get(family(file.name())), run, "the cases of " + file.name() + " run");
     }
 
     private static String counts(int run, int passed, int failed, int faults) {
@@ -374,7 +404,7 @@ class ConformanceSuiteTest {
             return file;
         }
         keys(object, Set.of("family", "about", "cases"), Set.of(), "the file", faults);
-        String family = name.substring(0, name.length() - ".json".length());
+        String family = family(name);
         Object familyValue = object.get("family");
         if (familyValue != null && !family.equals(familyValue)) {
             faults.add("its family is " + describe(familyValue) + ", not \"" + family + "\", its name");
