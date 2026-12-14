@@ -126,6 +126,8 @@ The checks before a pull request is opened:
   deleted, and none describes the change.
 - `README.md` says what the library now does. A change a caller can see changes the README in the same pull request:
   the public types, the limits, the refusals, the figures for time and allocation.
+- `CHANGELOG.md` has an entry for a change a user of the library sees, under `## Unreleased`, naming its hub issue. What
+  breaks comes first. A change to the tests, the build or the documents alone has none.
 - The invariants below hold, each still naming the test that holds it, and change only where an invariant changed.
 - A change to how `NfaProgram` matches is measured before and after with `harness/` (`AllocBench`, `TimeBench`,
   `LimitTime`) on both Javas, and a figure the README or this file quotes is restated if it moved.
@@ -140,8 +142,10 @@ owner's word for that version, its tag and its publishing alike, and publishing 
 released is the project's, set at the hub, and every port releases it together, by the rules of the hub's
 `docs/releasing.md`; a prerelease is this port's own. Only Gradle's own plugins take part; the upload is `curl`.
 
-1. A pull request, by Shipping a change, sets `version` in `build.gradle.kts` to the release, and on the owner's word
-   its merge commit is tagged `v<version>`.
+1. A pull request, by Shipping a change, sets `version` in `build.gradle.kts` to the release and heads the
+   `Unreleased` section of `CHANGELOG.md` with that version and the day, and on the owner's word its merge commit is
+   tagged `v<version>`. The day is the one Maven Central publishes the version on, and is corrected where it turns out
+   another.
 2. `./gradlew centralBundle`, on that tag, makes `build/central/ltr8-iregex-<version>-central-bundle.zip`: the jars,
    the POM and the module metadata, each with its signature and checksums. It refuses a snapshot. The signer is the
    `gpg` on the path, with its default key or the one `signing.gnupg.keyName` names in `~/.gradle/gradle.properties`.
