@@ -98,10 +98,10 @@ final class NfaProgram {
         return Sizes.ofRoot().of(node);
     }
 
-    /** Whether the whole of {@code input} matches; never, where it holds a lone surrogate. */
-    boolean matches(CharSequence input) {
+    /** Whether the whole of {@code input[from, to)} matches; never, where it holds a lone surrogate. */
+    boolean matches(CharSequence input, int from, int to) {
         if (bits != null) {
-            return bits.matches(input);
+            return bits.matches(input, from, to);
         }
         int n = op.length;
         // One allocation: the seen marks, then the two thread lists, then the closure stack, each as long as the
@@ -111,10 +111,9 @@ final class NfaProgram {
         int next = 2 * n;
         int gen = 1;
         int currentSize = addThreads(work, current, 0, 0, gen);
-        int length = input.length();
-        int i = 0;
-        while (i < length) {
-            int ch = scalarAt(input, i);
+        int i = from;
+        while (i < to) {
+            int ch = scalarAt(input, i, to);
             if (ch < 0) {
                 return false;
             }
@@ -174,11 +173,21 @@ final class NfaProgram {
 
     /**
      * The code point at {@code i}, or -1 where a lone surrogate stands: RFC 9485 matches scalar values, and a category
-     * source is never asked about a surrogate.
+     * source is never asked about a surrogate. A high surrogate that ends the range is a lone one, whatever follows
+     * it, which is why this is not {@link Character#codePointAt(CharSequence, int)}.
      */
-    private static int scalarAt(CharSequence input, int i) {
-        int ch = Character.codePointAt(input, i);
-        return ch >= Character.MIN_SURROGATE && ch <= Character.MAX_SURROGATE ? -1 : ch;
+    private static int scalarAt(CharSequence input, int i, int to) {
+        char ch = input.charAt(i);
+        if (!Character.isSurrogate(ch)) {
+            return ch;
+        }
+        if (Character.isHighSurrogate(ch) && i + 1 < to) {
+            char low = input.charAt(i + 1);
+            if (Character.isLowSurrogate(low)) {
+                return Character.toCodePoint(ch, low);
+            }
+        }
+        return -1;
     }
 
     /**
@@ -251,19 +260,18 @@ final class NfaProgram {
             }
         }
 
-        boolean matches(CharSequence input) {
-            return words == 1 ? matchesOneWord(input) : matchesWords(input);
+        boolean matches(CharSequence input, int from, int to) {
+            return words == 1 ? matchesOneWord(input, from, to) : matchesWords(input, from, to);
         }
 
-        private boolean matchesWords(CharSequence input) {
+        private boolean matchesWords(CharSequence input, int from, int to) {
             long[] sets = new long[2 * words];
             System.arraycopy(start, 0, sets, 0, words);
             int current = 0;
             int next = words;
-            int length = input.length();
-            int i = 0;
-            while (i < length) {
-                int ch = scalarAt(input, i);
+            int i = from;
+            while (i < to) {
+                int ch = scalarAt(input, i, to);
                 if (ch < 0) {
                     return false;
                 }
@@ -293,13 +301,12 @@ final class NfaProgram {
             return (sets[current + accept / Long.SIZE] & 1L << accept) != 0;
         }
 
-        private boolean matchesOneWord(CharSequence input) {
+        private boolean matchesOneWord(CharSequence input, int from, int to) {
             long accept = 1L << this.accept;
             long current = start[0];
-            int length = input.length();
-            int i = 0;
-            while (i < length) {
-                int ch = scalarAt(input, i);
+            int i = from;
+            while (i < to) {
+                int ch = scalarAt(input, i, to);
                 if (ch < 0) {
                     return false;
                 }

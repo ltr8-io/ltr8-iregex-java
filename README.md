@@ -58,9 +58,10 @@ try {
 
 | Task                                  | Type and member                                                       |
 |---------------------------------------|-----------------------------------------------------------------------|
-| Parse a pattern                       | `IRegex.parse(String)`, throwing `IRegexSyntaxException`              |
-| Parse, judging `\p{..}` by your data  | `IRegex.parse(String, IntUnaryOperator)`                              |
+| Parse a pattern                       | `IRegex.parse(CharSequence)`, throwing `IRegexSyntaxException`        |
+| Parse, judging `\p{..}` by your data  | `IRegex.parse(CharSequence, IntUnaryOperator)`                        |
 | Test a whole string                   | `IRegex.matches(CharSequence)`                                        |
+| Test a range of a larger text         | `IRegex.matches(CharSequence, int, int)`                              |
 | Get the source back                   | `IRegex.pattern()`, and `toString()`                                  |
 | Where and why a pattern was refused   | `IRegexSyntaxException.position()`, `description()`, `getMessage()`   |
 | The pattern refused, whole            | `IRegexSyntaxException.pattern()`                                     |
@@ -171,7 +172,7 @@ processes must agree on a pattern that does, run them on the same Java release, 
 
 ### Supplying the categories
 
-`IRegex.parse(String, IntUnaryOperator)` takes a function from a code point to its general category, answered in
+`IRegex.parse(CharSequence, IntUnaryOperator)` takes a function from a code point to its general category, answered in
 `Character.getType`'s constants, those [listed with each category](#unicode-general-categories). A caller who must
 judge by one Unicode version on every Java passes a table of that version. The library still carries none, and since
 the vocabulary is the JDK's, the table's owner and this library need not name each other's types:
@@ -195,6 +196,15 @@ point and the answer.
 
 - **Parse once, match many.** `IRegex.parse` validates the pattern and compiles it to an automaton that every
   `matches` reuses. An `IRegex` is immutable and may be shared between threads.
+- **An input is read where it stands.** `matches` takes any `CharSequence`, whole or as a range `[from, to)` of a larger
+  one, reads it by index and copies none of it. A range is judged as its substring would be, and nothing outside it is
+  read, so one that cuts a surrogate pair holds a lone surrogate. The sequence must not change during the call. A
+  pattern is kept, so `parse` copies one that is not a `String`, once:
+
+  ```java
+  StringBuilder buffer = new StringBuilder("sku=ABC-1234;");
+  sku.matches(buffer, 4, 12);    // true
+  ```
 - **Errors are unchecked, and come only from `parse`.** `IRegexSyntaxException` extends `RuntimeException`, and
   `matches` never throws it. `position()` is the index, counted in code points from 0, of the first code point of
   the construct refused: the `\` of an escape, the `[` of a class, the `(` of a group, the first character of a
@@ -229,10 +239,11 @@ point and the answer.
   as `(a?){99999}` took 0.5 to 0.8 seconds per 1,000 characters of input, a figure that depends on the machine and is
   only indicative. A caller that takes both patterns and inputs from untrusted sources bounds the length of the input
   as well.
-- **A match of a typical pattern allocates nothing.** A pattern that compiles to at most 63 character tests, which
-  covers the usual field pattern, is matched without allocating, and one of up to 255, in an automaton of at most
-  1,024 instructions, with one small array. A larger pattern allocates 16 bytes for each instruction of its
-  automaton on every call, whatever the input, so at most 3.2 MB, which is garbage as soon as the call returns.
+- **A match of a typical pattern allocates nothing**, of a range as of a whole input. A pattern that compiles to at
+  most 63 character tests, which covers the usual field pattern, is matched without allocating, and one of up to 255,
+  in an automaton of at most 1,024 instructions, with one small array. A larger pattern allocates 16 bytes for each
+  instruction of its automaton on every call, whatever the input, so at most 3.2 MB, which is garbage as soon as the
+  call returns.
 - **A lone surrogate in the input matches nothing**, and one in a pattern is refused: RFC 9485's grammar admits only
   scalar values.
 - **`null` is refused** with a `NullPointerException` naming the argument.

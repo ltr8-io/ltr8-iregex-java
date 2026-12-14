@@ -19,6 +19,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.lang.management.ManagementFactory;
+import java.nio.CharBuffer;
+import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -41,11 +44,20 @@ class MatchAllocationTest {
         "(GET|PUT|POST|HEAD), POST"
     })
     void aSmallPatternMatchesWithoutAllocating(String pattern, String input) {
+        IRegex regex = IRegex.parse(pattern);
+        assertAllocatesNothing(pattern, () -> regex.matches(input));
+        String text = "ab" + input + "cd";
+        for (CharSequence larger : List.of(text, new StringBuilder(text), CharBuffer.wrap(text.toCharArray()))) {
+            assertAllocatesNothing(pattern + " over a range of a " + larger.getClass().getSimpleName(),
+                    () -> regex.matches(larger, 2, 2 + input.length()));
+        }
+    }
+
+    private static void assertAllocatesNothing(String what, BooleanSupplier match) {
         var threads = ManagementFactory.getThreadMXBean();
         assumeTrue(threads instanceof com.sun.management.ThreadMXBean);
         var allocation = (com.sun.management.ThreadMXBean) threads;
         assumeTrue(allocation.isThreadAllocatedMemorySupported() && allocation.isThreadAllocatedMemoryEnabled());
-        IRegex regex = IRegex.parse(pattern);
         int matched = 0;
         // The least of several rounds: an allocation by the match shows in every round, and one by the JVM on this
         // thread while the code is being compiled shows in one.
@@ -53,11 +65,11 @@ class MatchAllocationTest {
         for (int round = 0; round < ROUNDS; round++) {
             long before = allocation.getCurrentThreadAllocatedBytes();
             for (int i = 0; i < CALLS; i++) {
-                matched += regex.matches(input) ? 1 : 0;
+                matched += match.getAsBoolean() ? 1 : 0;
             }
             least = Math.min(least, allocation.getCurrentThreadAllocatedBytes() - before);
         }
-        assertEquals(ROUNDS * CALLS, matched, pattern);
-        assertEquals(0, least, "bytes allocated by " + CALLS + " matches of " + pattern);
+        assertEquals(ROUNDS * CALLS, matched, what);
+        assertEquals(0, least, "bytes allocated by " + CALLS + " matches of " + what);
     }
 }

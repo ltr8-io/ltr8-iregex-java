@@ -182,8 +182,9 @@ class IRegexTest {
         assertTrue(classes > 10, "found " + classes + " classes in " + dir);
         assertEquals(Set.of("IRegex", "IRegexSyntaxException"), exported);
 
-        assertEquals(Set.of("parse(String)", "parse(String,IntUnaryOperator)", "matches(CharSequence)", "pattern()",
-                "toString()", "equals(Object)", "hashCode()"), publicMembers(IRegex.class));
+        assertEquals(Set.of("parse(CharSequence)", "parse(CharSequence,IntUnaryOperator)",
+                "matches(CharSequence)", "matches(CharSequence,int,int)", "pattern()", "toString()", "equals(Object)",
+                "hashCode()"), publicMembers(IRegex.class));
         assertEquals(Set.of("description()", "pattern()", "position()", "getMessage()"),
                 publicMembers(IRegexSyntaxException.class));
     }

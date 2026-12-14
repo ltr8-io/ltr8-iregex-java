@@ -59,13 +59,15 @@ public final class IRegex {
 
     /**
      * Parses {@code pattern} as an I-Regexp whose {@code \p{..}} and {@code \P{..}} are judged by the running JDK's
-     * Unicode data, {@link Character#getType(int)}. Two patterns parsed this way are equal when their text is.
+     * Unicode data, {@link Character#getType(int)}. Two patterns parsed this way are equal when their text is. The
+     * pattern must not change during the call, and is copied once, into the {@code String} that {@link #pattern()}
+     * answers: a {@code String} is kept as it is.
      *
      * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or passes the expansion or the nesting
      *         limit
      * @throws NullPointerException if {@code pattern} is null
      */
-    public static IRegex parse(String pattern) {
+    public static IRegex parse(CharSequence pattern) {
         return parse(pattern, JDK_CATEGORIES);
     }
 
@@ -73,7 +75,8 @@ public final class IRegex {
      * Parses {@code pattern} as an I-Regexp whose {@code \p{..}} and {@code \P{..}} are judged by
      * {@code generalCategory}, a function from a code point to its general category as one of
      * {@link Character#getType(int)}'s constants ({@link Character#UPPERCASE_LETTER} and so on). It lets a caller
-     * judge by a Unicode version other than the running JDK's.
+     * judge by a Unicode version other than the running JDK's. The pattern is copied as {@link #parse(CharSequence)}
+     * copies it.
      * <p>The function must be pure, safe to call from any thread, and total over every Unicode scalar value. It is
      * called only by {@link #matches}, only when a category escape, alone or in a class, is tested against a code
      * point of the input; it may be called more than once for one code point and not at all for another, and it is
@@ -85,18 +88,20 @@ public final class IRegex {
      *         limit
      * @throws NullPointerException if either argument is null
      */
-    public static IRegex parse(String pattern, IntUnaryOperator generalCategory) {
+    public static IRegex parse(CharSequence pattern, IntUnaryOperator generalCategory) {
         Objects.requireNonNull(pattern, "pattern");
         Objects.requireNonNull(generalCategory, "generalCategory");
-        RegexNode tree = new IRegexParser(pattern).parse();
-        return new IRegex(pattern, generalCategory, NfaProgram.compile(tree, pattern, generalCategory));
+        String source = pattern.toString();
+        RegexNode tree = new IRegexParser(source).parse();
+        return new IRegex(source, generalCategory, NfaProgram.compile(tree, source, generalCategory));
     }
 
     /**
      * Whether the whole of {@code input} matches this pattern, the one operation RFC 9485 defines: the pattern is
      * not searched for within the input. RFC 9485 matches sequences of Unicode scalar values, so an input holding a lone
      * surrogate matches no pattern. Time is linear in the length of the input, at a cost per character the expansion
-     * limit bounds (see {@link IRegex}).
+     * limit bounds (see {@link IRegex}). {@code input} is read in place, by index, and must not change during the
+     * call.
      *
      * @throws IllegalArgumentException if the category source answers with a value that is no
      *         {@code Character.getType} constant, or is {@code SURROGATE}
@@ -104,10 +109,26 @@ public final class IRegex {
      */
     public boolean matches(CharSequence input) {
         Objects.requireNonNull(input, "input");
-        return program.matches(input);
+        return program.matches(input, 0, input.length());
     }
 
-    /** The pattern as passed to {@link #parse}. */
+    /**
+     * Whether the whole of {@code input[from, to)} matches this pattern, as {@link #matches(CharSequence)} judges the
+     * text the range holds: for text standing in a larger one, which is neither copied nor read outside the range. A
+     * range that cuts a surrogate pair holds a lone surrogate, and so matches no pattern.
+     *
+     * @throws IllegalArgumentException if the category source answers with a value that is no
+     *         {@code Character.getType} constant, or is {@code SURROGATE}
+     * @throws IndexOutOfBoundsException if {@code [from, to)} is not a range of {@code input}
+     * @throws NullPointerException if {@code input} is null
+     */
+    public boolean matches(CharSequence input, int from, int to) {
+        Objects.requireNonNull(input, "input");
+        Objects.checkFromToIndex(from, to, input.length());
+        return program.matches(input, from, to);
+    }
+
+    /** The text of the pattern as passed to {@link #parse}. */
     public String pattern() {
         return pattern;
     }
@@ -120,7 +141,7 @@ public final class IRegex {
 
     /**
      * Equal when the patterns are equal and the category sources are equal by their own {@code equals}, which for a
-     * lambda or a method reference is identity. Every pattern parsed by {@link #parse(String)} shares one source.
+     * lambda or a method reference is identity. Every pattern parsed by {@link #parse(CharSequence)} shares one source.
      */
     @Override
     public boolean equals(Object o) {

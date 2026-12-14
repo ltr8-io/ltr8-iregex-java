@@ -271,6 +271,10 @@ class ConformanceSuiteTest {
                 if (regex.matches(input) != expected) {
                     differences.add(which + (expected ? " does not match" : " matches"));
                 }
+                // The halves beside the input would join one it begins or ends with, were either read.
+                if (regex.matches("\uD83D" + input + "\uDE00", 1, 1 + input.length()) != expected) {
+                    differences.add(which + (expected ? " does not match" : " matches") + " as a range");
+                }
             } catch (RuntimeException | StackOverflowError e) {
                 differences.add(which + ": matching raised " + e);
             }

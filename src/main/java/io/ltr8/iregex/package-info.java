@@ -57,7 +57,7 @@
  * RFC 9485 has {@code \p{...}} follow the Unicode general categories and names no Unicode version. A category is
  * answered by {@link java.lang.Character#getType(int)}, so by the Unicode version of the running JDK, unless the
  * caller supplies a source of general categories through
- * {@link io.ltr8.iregex.IRegex#parse(String, java.util.function.IntUnaryOperator)}.
+ * {@link io.ltr8.iregex.IRegex#parse(CharSequence, java.util.function.IntUnaryOperator)}.
  *
  * <p>For a code point assigned or recategorised between two Unicode versions, two conforming implementations can
  * therefore disagree about {@code \p{L}} while both follow the RFC exactly. A caller relying on category

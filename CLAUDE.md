@@ -126,6 +126,8 @@ The checks before a pull request is opened:
   deleted, and none describes the change.
 - `README.md` says what the library now does. A change a caller can see changes the README in the same pull request:
   the public types, the limits, the refusals, the figures for time and allocation.
+- `CHANGELOG.md` has an entry for a change a user of the library sees, under `## Unreleased`, naming its hub issue. What
+  breaks comes first. A change to the tests, the build or the documents alone has none.
 - The invariants below hold, each still naming the test that holds it, and change only where an invariant changed.
 - A change to how `NfaProgram` matches is measured before and after with `harness/` (`AllocBench`, `TimeBench`,
   `LimitTime`) on both Javas, and a figure the README or this file quotes is restated if it moved.
@@ -140,8 +142,10 @@ owner's word for that version, its tag and its publishing alike, and publishing 
 released is the project's, set at the hub, and every port releases it together, by the rules of the hub's
 `docs/releasing.md`; a prerelease is this port's own. Only Gradle's own plugins take part; the upload is `curl`.
 
-1. A pull request, by Shipping a change, sets `version` in `build.gradle.kts` to the release, and on the owner's word
-   its merge commit is tagged `v<version>`.
+1. A pull request, by Shipping a change, sets `version` in `build.gradle.kts` to the release and heads the
+   `Unreleased` section of `CHANGELOG.md` with that version and the day, and on the owner's word its merge commit is
+   tagged `v<version>`. The day is the one Maven Central publishes the version on, and is corrected where it turns out
+   another.
 2. `./gradlew centralBundle`, on that tag, makes `build/central/ltr8-iregex-<version>-central-bundle.zip`: the jars,
    the POM and the module metadata, each with its signature and checksums. It refuses a snapshot. The signer is the
    `gpg` on the path, with its default key or the one `signing.gnupg.keyName` names in `~/.gradle/gradle.properties`.
@@ -199,6 +203,11 @@ Each is easy to break silently; the test that holds it is named.
   shows at most 64 code points of the pattern (`RefusalMessageTest`).
 - `IRegexSyntaxException.position()` is the code-point index of the first code point of the construct refused, a
   construct cut short by the end included (`RefusalPositionTest`).
+- An input is read in place, by `charAt` within `[from, to)`, and never by `toString()`, `subSequence()` or
+  `Character.codePointAt`, which reads past the range: `matches(input)` is the ranged form over `[0, length)`, and a
+  range that cuts a surrogate pair holds a lone surrogate (`CharSequenceInputTest`, with a sequence that throws on a copy
+  or an out-of-range read). `ConformanceSuiteTest` judges every input of the suite as a range too. A pattern is kept, so
+  `parse` takes it whole and copies it into a `String`.
 - An input holding a lone surrogate matches no pattern, and the category source is never asked about one
   (`LoneSurrogateTest`).
 - `NfaProgram`'s thread lists and closure stack are fixed at the program's size, which bounds them only while an
@@ -208,7 +217,8 @@ Each is easy to break silently; the test that holds it is named.
   both, `MatchPathTest` the boundary). Lifting the 1,024 makes building cost stopping instructions times program.
 - `matches` keeps nothing between calls: a category source may match from within a match on the same thread
   (`ReentrantMatchTest`), which per-thread scratch would break.
-- A match of a program of at most 64 stopping instructions allocates nothing (`MatchAllocationTest`). A program
+- A match of a program of at most 64 stopping instructions allocates nothing, over a range of any sequence too
+  (`MatchAllocationTest`). A program
   matched by thread lists allocates 16 bytes an instruction on each call, and that stands: growing the arrays with
   what a match reaches was measured at three times the worst case's time (0.48 to 1.5 seconds per 1,000 characters
   at the limit), and a match of such a program already costs a step an instruction for each character.
