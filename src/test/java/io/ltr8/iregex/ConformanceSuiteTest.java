@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.IntUnaryOperator;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -227,11 +228,15 @@ class ConformanceSuiteTest {
         return file.substring(0, file.length() - ".json".length());
     }
 
-    private static void run(SuiteFile file, Totals totals) {
+    /** What judging cases came to; a case is counted as run, and as passed or failed, once judged. */
+    private record Judged(int run, int passed, List<String> failures) {
+    }
+
+    private static Judged judgeAll(List<Case> cases) {
         List<String> failures = new ArrayList<>();
         int run = 0;
         int passed = 0;
-        for (Case c : file.cases()) {
+        for (Case c : cases) {
             List<String> differences = judge(c);
             run++;
             if (differences.isEmpty()) {
@@ -240,14 +245,20 @@ class ConformanceSuiteTest {
                 failures.add(c.id() + ": " + String.join("; ", differences));
             }
         }
+        return new Judged(run, passed, failures);
+    }
+
+    private static void run(SuiteFile file, Totals totals) {
+        Judged judged = judgeAll(file.cases());
+        List<String> failures = judged.failures();
         totals.files++;
-        totals.run += run;
-        totals.passed += passed;
+        totals.run += judged.run();
+        totals.passed += judged.passed();
         totals.failed += failures.size();
         totals.faults += file.faults().size();
         if (!file.faults().isEmpty() || !failures.isEmpty()) {
             StringBuilder report = new StringBuilder(file.name() + ": "
-                    + counts(run, passed, failures.size(), file.faults().size()));
+                    + counts(judged.run(), judged.passed(), failures.size(), file.faults().size()));
             for (String fault : file.faults()) {
                 report.append("\n  fault of the suite: ").append(fault);
             }
@@ -256,7 +267,69 @@ class ConformanceSuiteTest {
             }
             fail(report.toString());
         }
-        assertEquals(EXPECTED.get(family(file.name())), run, "the cases of " + file.name() + " run");
+        assertEquals(EXPECTED.get(family(file.name())), judged.run(), "the cases of " + file.name() + " run");
+    }
+
+    // A reader that finds no difference passes every case, and no count of them shows it.
+    @Test
+    void aPlantedWrongAnswerFails() {
+        List<Case> suite = suiteFiles(casesDirectory()).stream()
+                .flatMap(path -> read(path, new HashMap<>()).cases().stream()).toList();
+        Case accepted = first(suite, c -> c.refused() == null && !c.matches().isEmpty() && !c.rejects().isEmpty());
+        Case refused = first(suite, c -> c.refused() != null && c.refused().position() != null);
+        Case declined = first(suite, c -> c.refused() != null && c.refused().constraint() != null);
+        Case noParser = first(suite, c -> c.refused() != null && c.refused().ofTheOptions());
+        for (Case c : List.of(accepted, refused, declined, noParser)) {
+            assertEquals(new Judged(1, 1, List.of()), judgeAll(List.of(c)), c.id());
+        }
+        Refusal r = refused.refused();
+        Refusal d = declined.refused();
+        String other = d.constraint().equals("MIN_LENGTH") ? "MAX_LENGTH" : "MIN_LENGTH";
+        Map<String, Case> planted = Map.ofEntries(
+                entry("a match said to be a reject", accepting(accepted,
+                        accepted.matches(), joined(accepted.rejects(), accepted.matches()))),
+                entry("a reject said to be a match", accepting(accepted,
+                        joined(accepted.matches(), accepted.rejects()), accepted.rejects())),
+                entry("an accepted pattern said to be refused", refusing(accepted, r)),
+                entry("an accepted pattern said to be refused for its length", refusing(accepted, d)),
+                entry("a refusal said to be accepted", accepting(refused, List.of(), List.of())),
+                entry("a description one off", refusing(refused,
+                        new Refusal(false, null, r.description() + ".", r.position(), r.message()))),
+                entry("a position one off", refusing(refused,
+                        new Refusal(false, null, r.description(), r.position().add(BigInteger.ONE), r.message()))),
+                entry("a message one off", refusing(refused,
+                        new Refusal(false, null, r.description(), r.position(), r.message() + "."))),
+                entry("a refusal said to be for its length", refusing(refused, d)),
+                entry("a refusal for its length said to be accepted", accepting(declined, List.of(), List.of())),
+                entry("a constraint of the other option", refusing(declined,
+                        new Refusal(false, other, d.description(), null, d.message()))),
+                entry("a length's description one off", refusing(declined,
+                        new Refusal(false, d.constraint(), d.description() + ".", null, d.message()))),
+                entry("a length's message one off", refusing(declined,
+                        new Refusal(false, d.constraint(), d.description(), null, d.message() + "."))),
+                entry("a refusal for its length said to be of the syntax", refusing(declined, r)),
+                entry("options that make a parser, said to make none", refusing(declined, noParser.refused())),
+                entry("options that make no parser, said to make one", accepting(noParser, List.of(), List.of())));
+        planted.forEach((what, c) -> {
+            Judged judged = judgeAll(List.of(c));
+            assertEquals(List.of(1, 0, 1), List.of(judged.run(), judged.passed(), judged.failures().size()), what);
+        });
+    }
+
+    private static Case first(List<Case> suite, Predicate<Case> pick) {
+        return suite.stream().filter(pick).findFirst().orElseThrow();
+    }
+
+    private static List<String> joined(List<String> first, List<String> last) {
+        return Stream.concat(first.stream(), last.stream()).toList();
+    }
+
+    private static Case refusing(Case c, Refusal refused) {
+        return new Case(c.id(), c.pattern(), c.shared(), c.options(), refused, null, null);
+    }
+
+    private static Case accepting(Case c, List<String> matches, List<String> rejects) {
+        return new Case(c.id(), c.pattern(), c.shared(), c.options(), null, matches, rejects);
     }
 
     private static String counts(int run, int passed, int failed, int faults) {
