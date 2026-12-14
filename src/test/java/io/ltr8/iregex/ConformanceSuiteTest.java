@@ -101,11 +101,17 @@ class ConformanceSuiteTest {
     static final IntUnaryOperator SHARED = cp ->
             CATS29[(int) Math.floorMod((long) cp * 7919 + Math.floorDiv(cp, 13), 29L)];
 
-    private record Refusal(String description, BigInteger position, String message) {
+    /** The lengths a case states, each null where it states none. */
+    private record Options(Integer minLength, Integer maxLength) {
     }
 
-    private record Case(String id, String pattern, boolean shared, Refusal refused, List<String> matches,
-                        List<String> rejects) {
+    /** What a case is refused with: the options alone where they make no parser, a constraint, or a position. */
+    private record Refusal(boolean ofTheOptions, String constraint, String description, BigInteger position,
+                           String message) {
+    }
+
+    private record Case(String id, String pattern, boolean shared, Options options, Refusal refused,
+                        List<String> matches, List<String> rejects) {
     }
 
     private record SuiteFile(String name, List<String> faults, List<Case> cases) {
@@ -231,13 +237,48 @@ class ConformanceSuiteTest {
     // Judging
 
     private static List<String> judge(Case c) {
+        Refusal expected = c.refused();
+        IRegexParser parser = null;
+        if (c.options() != null) {
+            try {
+                parser = parser(c);
+            } catch (IRegexConstraintException e) {
+                return List.of("making the parser raised " + e);
+            } catch (IllegalArgumentException e) {
+                return expected != null && expected.ofTheOptions() ? List.of()
+                        : List.of("its options make no parser, and the case has one: " + e);
+            } catch (RuntimeException e) {
+                return List.of("making the parser raised " + e);
+            }
+        }
+        if (expected != null && expected.ofTheOptions()) {
+            return List.of("its options make a parser, and the case has none");
+        }
         IRegex regex;
         try {
-            regex = c.shared() ? IRegex.parse(c.pattern(), SHARED) : IRegex.parse(c.pattern());
+            if (parser != null) {
+                regex = parser.parse(c.pattern());
+            } else {
+                regex = c.shared() ? IRegex.parse(c.pattern(), SHARED) : IRegex.parse(c.pattern());
+            }
+        } catch (IRegexConstraintException e) {
+            if (expected == null || expected.constraint() == null) {
+                return List.of("refused for its length, and the case does not: " + show(e.getMessage()));
+            }
+            List<String> differences = new ArrayList<>();
+            if (!e.constraint().name().equals(expected.constraint())) {
+                differences.add("constraint " + e.constraint() + ", expected " + expected.constraint());
+            }
+            if (!e.description().equals(expected.description())) {
+                differences.add("description " + show(e.description()) + ", expected " + show(expected.description()));
+            }
+            if (!e.getMessage().equals(expected.message())) {
+                differences.add("message " + show(e.getMessage()) + ", expected " + show(expected.message()));
+            }
+            return differences;
         } catch (IRegexSyntaxException e) {
-            Refusal expected = c.refused();
-            if (expected == null) {
-                return List.of("refused, and the case accepts it: " + show(e.getMessage()));
+            if (expected == null || expected.position() == null) {
+                return List.of("refused as no I-Regexp, and the case does not: " + show(e.getMessage()));
             }
             List<String> differences = new ArrayList<>();
             if (!e.description().equals(expected.description())) {
@@ -253,13 +294,27 @@ class ConformanceSuiteTest {
         } catch (RuntimeException | StackOverflowError e) {
             return List.of("parsing raised " + e);
         }
-        if (c.refused() != null) {
-            return List.of("accepted, and the case refuses it with " + show(c.refused().message()));
+        if (expected != null) {
+            return List.of("accepted, and the case refuses it with " + show(expected.message()));
         }
         List<String> differences = new ArrayList<>();
         verdicts(regex, c.matches(), true, "matches", differences);
         verdicts(regex, c.rejects(), false, "rejects", differences);
         return differences;
+    }
+
+    private static IRegexParser parser(Case c) {
+        IRegexParser.Builder builder = IRegex.parser();
+        if (c.options().minLength() != null) {
+            builder.minLength(c.options().minLength());
+        }
+        if (c.options().maxLength() != null) {
+            builder.maxLength(c.options().maxLength());
+        }
+        if (c.shared()) {
+            builder.generalCategory(SHARED);
+        }
+        return builder.build();
     }
 
     private static void verdicts(IRegex regex, List<String> inputs, boolean expected, String list,
@@ -381,19 +436,24 @@ class ConformanceSuiteTest {
         } else if (object.containsKey("id")) {
             faults.add(where + ": its id is " + kind(object.get("id")) + ", not a string");
         }
-        keys(object, Set.of("id", "pattern"), Set.of("categories", "refused", "accepted"), where, faults);
+        keys(object, Set.of("id", "pattern"), Set.of("categories", "options", "refused", "accepted"), where, faults);
         String pattern = object.containsKey("pattern") ? text(object.get("pattern"), where + ": its pattern", faults)
                 : null;
         Object categories = object.get("categories");
         if (object.containsKey("categories") && !"shared".equals(categories)) {
             faults.add(where + ": its categories is " + describe(categories) + ", and only \"shared\" is admitted");
         }
+        Options options = object.containsKey("options") ? options(object.get("options"), where + ": its options", faults)
+                : null;
         boolean isRefused = object.containsKey("refused");
         boolean isAccepted = object.containsKey("accepted");
         if (isRefused == isAccepted) {
             faults.add(where + (isRefused ? " holds both refused and accepted" : " holds neither refused nor accepted"));
         }
         Refusal refused = isRefused ? refusal(object.get("refused"), where + ": its refused", faults) : null;
+        if (refused != null && refused.ofTheOptions() && !object.containsKey("options")) {
+            faults.add(where + " is refused for its options, and holds none");
+        }
         List<String> matches = null;
         List<String> rejects = null;
         if (isAccepted) {
@@ -408,15 +468,53 @@ class ConformanceSuiteTest {
         if (faults.size() > before) {
             return null;
         }
-        return new Case((String) object.get("id"), pattern, categories != null, refused, matches, rejects);
+        return new Case((String) object.get("id"), pattern, categories != null, options, refused, matches,
+                rejects);
     }
 
+    private static Options options(Object value, String where, List<String> faults) {
+        if (!(value instanceof Map<?, ?> object)) {
+            faults.add(where + " is " + kind(value) + ", not an object");
+            return null;
+        }
+        keys(object, Set.of(), Set.of("min_length", "max_length"), where, faults);
+        if (object.isEmpty()) {
+            faults.add(where + " holds no key");
+        }
+        return new Options(length(object, "min_length", where, faults), length(object, "max_length", where, faults));
+    }
+
+    private static Integer length(Map<?, ?> options, String key, String where, List<String> faults) {
+        if (!options.containsKey(key)) {
+            return null;
+        }
+        if (options.get(key) instanceof BigInteger n && n.bitLength() < Integer.SIZE) {
+            return n.intValue();
+        }
+        faults.add(where + ": its " + key + " is " + describe(options.get(key)) + ", not an integer of 32 bits");
+        return null;
+    }
+
+    /** One of the three forms, told apart by the keys {@code options} and {@code constraint}. */
     private static Refusal refusal(Object value, String where, List<String> faults) {
         if (!(value instanceof Map<?, ?> object)) {
             faults.add(where + " is " + kind(value) + ", not an object");
             return null;
         }
-        keys(object, Set.of("description", "position", "message"), Set.of(), where, faults);
+        if (object.containsKey("options")) {
+            keys(object, Set.of("options"), Set.of(), where, faults);
+            if (!Boolean.TRUE.equals(object.get("options"))) {
+                faults.add(where + ": its options is " + describe(object.get("options")) + ", not true");
+            }
+            return new Refusal(true, null, null, null, null);
+        }
+        boolean constrained = object.containsKey("constraint");
+        keys(object, Set.of("description", constrained ? "constraint" : "position", "message"), Set.of(), where, faults);
+        Object constraint = object.get("constraint");
+        if (constrained && !"MIN_LENGTH".equals(constraint) && !"MAX_LENGTH".equals(constraint)) {
+            faults.add(where + ": its constraint is " + describe(constraint) + ", neither MIN_LENGTH nor MAX_LENGTH");
+            return null;
+        }
         Object description = object.get("description");
         Object position = object.get("position");
         Object message = object.get("message");
@@ -433,7 +531,8 @@ class ConformanceSuiteTest {
             faults.add(where + ": its message is " + kind(message) + ", not a string");
             good = false;
         }
-        return good ? new Refusal((String) description, (BigInteger) position, (String) message) : null;
+        return good ? new Refusal(false, (String) constraint, (String) description, (BigInteger) position, (String) message)
+                : null;
     }
 
     private static List<String> texts(Object value, String where, List<String> faults) {

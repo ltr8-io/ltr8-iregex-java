@@ -16,6 +16,8 @@
 import io.ltr8.iregex.*;
 
 public class Hostile {
+    static final IRegexParser LONGEST = IRegex.parser().maxLength(8192).build();
+
     static String rep(String s, int n) { return s.repeat(n); }
 
     static long usedMb() {
@@ -27,13 +29,15 @@ public class Hostile {
         System.gc();
         long t = System.nanoTime();
         try {
-            IRegex r = IRegex.parse(p);
+            IRegex r = LONGEST.parse(p);
             System.out.printf("%s: parse ok in %d ms, pattern length %d, heap used after %d MB%n", label,
                     (System.nanoTime() - t) / 1_000_000, p.length(), usedMb());
             return r;
         } catch (IRegexSyntaxException e) {
             System.out.printf("%s: refused in %d ms: %s%n", label, (System.nanoTime() - t) / 1_000_000,
                     e.description() + " @" + e.position());
+        } catch (IRegexConstraintException e) {
+            System.out.printf("%s: refused in %d ms: %s%n", label, (System.nanoTime() - t) / 1_000_000, e.description());
         } catch (Throwable e) {
             System.out.printf("%s: THREW %s after %d ms%n", label, e.getClass().getName(),
                     (System.nanoTime() - t) / 1_000_000);
@@ -98,7 +102,7 @@ public class Hostile {
                 timeMatch("  input b*" + n, r2, rep("b", n));
                 IRegex r3 = timeParse("(\\p{L}?){99999}", "(\\p{L}?){99999}");
                 timeMatch("  input b*" + n, r3, rep("b", n));
-                IRegex r4 = timeParse("(a|a|...){66666 branches}*", "(" + "a|".repeat(66665) + "a)*");
+                IRegex r4 = timeParse("(((a|a|...){4000 branches}?){16})*", "(((" + "a|".repeat(3999) + "a)?){16})*");
                 timeMatch("  input a*" + n, r4, rep("a", n));
             }
             case "classtime" -> {
@@ -139,7 +143,10 @@ public class Hostile {
                 try { IRegex.parse("ok\n[INFO] forged log line\n\\d"); } catch (IRegexSyntaxException e) {
                     System.out.println("getMessage: <<" + e.getMessage() + ">>");
                 }
-                try { IRegex.parse(rep("a", 1_000_000) + "\\d"); } catch (IRegexSyntaxException e) {
+                try { LONGEST.parse(rep("a", 8190) + "\\d"); } catch (IRegexSyntaxException e) {
+                    System.out.println("message length for an 8,192-character pattern: " + e.getMessage().length());
+                }
+                try { IRegex.parse(rep("a", 1_000_000)); } catch (IRegexConstraintException e) {
                     System.out.println("message length for a 1M pattern: " + e.getMessage().length());
                 }
             }

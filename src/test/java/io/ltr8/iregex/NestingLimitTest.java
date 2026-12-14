@@ -22,7 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.stream.Stream;
 
-import static io.ltr8.iregex.IRegexParser.MAX_NESTING;
+import static io.ltr8.iregex.PatternReader.MAX_NESTING;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,11 +30,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
- * Groups nest at most {@link IRegexParser#MAX_NESTING} deep, refused past that at {@link IRegex#parse}, and neither a
+ * Groups nest at most {@link PatternReader#MAX_NESTING} deep, refused past that at {@link IRegex#parse}, and neither a
  * pattern nested to the limit nor a long run of any other construct takes more stack than a small thread has: no
  * {@link StackOverflowError} escapes {@code parse} or {@code matches}.
  */
 class NestingLimitTest {
+
+    /** A pattern nested to the limit is longer than the default admits. */
+    private static final IRegexParser LONGEST = IRegex.parser().maxLength(8_192).build();
 
     /** Nested to the limit, with a quantifier, a branch or a sequence on every level. */
     static Stream<Arguments> nestedToTheLimit() {
@@ -53,7 +56,7 @@ class NestingLimitTest {
     @MethodSource("nestedToTheLimit")
     void aPatternNestedToTheLimitParsesAndMatchesOnASmallStack(String pattern, String input) {
         SmallStack.run(() -> {
-            IRegex regex = IRegex.parse(pattern);
+            IRegex regex = LONGEST.parse(pattern);
             assertTrue(regex.matches(input));
             assertFalse(regex.matches("x"));
         });
@@ -64,7 +67,7 @@ class NestingLimitTest {
     void oneLevelPastTheLimitIsRefusedAtTheGroupThatCrosses(String prefix) {
         int d = MAX_NESTING + 1;
         String pattern = prefix + "(".repeat(d) + "a" + ")".repeat(d);
-        IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class, () -> IRegex.parse(pattern));
+        IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class, () -> LONGEST.parse(pattern));
         assertEquals("groups are nested too deeply", e.description());
         assertEquals(prefix.length() + MAX_NESTING, e.position());
     }
@@ -73,7 +76,7 @@ class NestingLimitTest {
     @ValueSource(ints = {1, 2, 3})
     void theLimitCountsOpenGroupsNotGroups(int siblings) {
         String nested = "(".repeat(MAX_NESTING) + "a" + ")".repeat(MAX_NESTING);
-        assertTrue(IRegex.parse(nested.repeat(siblings)).matches("a".repeat(siblings)));
+        assertTrue(LONGEST.parse(nested.repeat(siblings)).matches("a".repeat(siblings)));
     }
 
     @ParameterizedTest
@@ -81,12 +84,15 @@ class NestingLimitTest {
     void aDeeperNestIsRefusedOnASmallStack(int depth) {
         SmallStack.run(() -> {
             IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class,
-                    () -> IRegex.parse("(".repeat(depth) + "a" + ")".repeat(depth)));
+                    () -> IRegex.compile("(".repeat(depth) + "a" + ")".repeat(depth), Character::getType));
             assertEquals(MAX_NESTING, e.position());
         });
     }
 
-    /** 100,000 of one construct side by side, each pattern within the expansion limit, and an input it matches. */
+    /**
+     * 100,000 of one construct side by side, each pattern within the expansion limit, and an input it matches. No
+     * parser admits a pattern so long, and one that is admitted could take a little stack for each construct unseen.
+     */
     static Stream<Arguments> longRuns() {
         int n = 100_000;
         return Stream.of(
@@ -104,6 +110,6 @@ class NestingLimitTest {
     @ParameterizedTest
     @MethodSource("longRuns")
     void noOtherConstructTakesStackPerElement(String pattern, String input) {
-        SmallStack.run(() -> assertTrue(IRegex.parse(pattern).matches(input)));
+        SmallStack.run(() -> assertTrue(IRegex.compile(pattern, Character::getType).matches(input)));
     }
 }

@@ -52,7 +52,7 @@ class ExpansionLimitTest {
     })
     void acceptsAPatternAtTheLimit(String pattern) {
         IRegex regex = IRegex.parse(pattern);
-        assertEquals(NfaProgram.MAX_INSTRUCTIONS, NfaProgram.size(new IRegexParser(pattern).parse()) + 1);
+        assertEquals(NfaProgram.MAX_INSTRUCTIONS, NfaProgram.size(new PatternReader(pattern).parse()) + 1);
         assertFalse(regex.matches("b".repeat(3)));
     }
 
@@ -73,7 +73,7 @@ class ExpansionLimitTest {
     @ParameterizedTest
     @MethodSource("onePast")
     void refusesOnePastTheLimitAtTheConstructThatCrosses(String pattern, int position) {
-        assertEquals(NfaProgram.MAX_INSTRUCTIONS + 1, NfaProgram.size(new IRegexParser(pattern).parse()) + 1);
+        assertEquals(NfaProgram.MAX_INSTRUCTIONS + 1, NfaProgram.size(new PatternReader(pattern).parse()) + 1);
         IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class, () -> IRegex.parse(pattern));
         assertEquals(TOO_LARGE, e.description());
         assertEquals(position, e.position());
@@ -132,7 +132,8 @@ class ExpansionLimitTest {
     void aCopyCostsTheInstructionsItAddsNotTheLengthOfItsAtom() {
         String pattern = "(" + "()".repeat(100_000) + "a){199998}";
         assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
-            IRegex regex = IRegex.parse(pattern);
+            // Longer than any parser admits, so that a walk of the atom for each copy would not finish.
+            IRegex regex = IRegex.compile(pattern, Character::getType);
             assertTrue(regex.matches("a".repeat(199_998)));
             assertFalse(regex.matches("a".repeat(199_997)));
         });
@@ -159,7 +160,7 @@ class ExpansionLimitTest {
         int refused = 0;
         for (int i = 0; i < 2000; i++) {
             String pattern = randomPattern(random, 3);
-            long size = NfaProgram.size(new IRegexParser(pattern).parse()) + 1;
+            long size = NfaProgram.size(new PatternReader(pattern).parse()) + 1;
             if (size <= NfaProgram.MAX_INSTRUCTIONS) {
                 IRegex.parse(pattern).matches("ab");
                 accepted++;

@@ -46,20 +46,20 @@ class CodePointSetTest {
         for (int i = 0; i < 1000; i++) {
             members.appendCodePoint(0x20000 + i);
         }
-        IRegex regex = IRegex.parse("([" + members + "]?){99999}");
+        IRegex regex = IRegex.parser().maxLength(8_192).build().parse("([" + members + "]?){99999}");
         assertTrue(regex.matches(Character.toString(0x20000).repeat(3) + Character.toString(0x203E7)));
         assertFalse(regex.matches(Character.toString(0x203E8)));
     }
 
-    /** A million members, half a million ranges after merging, tested on a small stack. */
+    /** A million members, more than any parser admits, half a million ranges after merging, tested on a small stack. */
     @Test
     void aClassOfAMillionMembersMatchesOnASmallStack() {
         StringBuilder pattern = new StringBuilder("[");
         for (int i = 0; i < 1_000_000; i++) {
             pattern.appendCodePoint(0x10000 + 2 * (i % 500_000));
         }
-        IRegex members = IRegex.parse(pattern + "]");
-        IRegex others = IRegex.parse("[^" + pattern.substring(1) + "]");
+        IRegex members = IRegex.compile(pattern + "]", Character::getType);
+        IRegex others = IRegex.compile("[^" + pattern.substring(1) + "]", Character::getType);
         SmallStack.run(() -> {
             for (int cp : new int[] {0x10000, 0x10000 + 2 * 250_000, 0x10000 + 2 * 499_999}) {
                 assertTrue(members.matches(Character.toString(cp)));
@@ -117,7 +117,7 @@ class CodePointSetTest {
         int tested = 0;
         for (int c = 0; c < 2000; c++) {
             String pattern = randomClass(random);
-            CharClass cc = (CharClass) new IRegexParser(pattern).parse();
+            CharClass cc = (CharClass) new PatternReader(pattern).parse();
             IRegex regex = IRegex.parse(pattern, SOURCE);
             List<Integer> probes = new ArrayList<>();
             for (Member member : cc.members()) {

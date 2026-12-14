@@ -46,7 +46,7 @@ class ClosureStackTest {
     @ValueSource(ints = {1, 2, 1000, NfaProgram.MAX_INSTRUCTIONS - 1})
     void aClosureAsDeepAsTheProgramMatches(int choices) {
         String pattern = "(()?){" + choices + "}";
-        assertEquals(choices + 1, NfaProgram.size(new IRegexParser(pattern).parse()) + 1);
+        assertEquals(choices + 1, NfaProgram.size(new PatternReader(pattern).parse()) + 1);
         IRegex regex = IRegex.parse(pattern);
         assertTrue(regex.matches(""));
         assertFalse(regex.matches("a"));
@@ -76,7 +76,7 @@ class ClosureStackTest {
         int matched = 0;
         for (int p = 0; p < 1000; p++) {
             String pattern = beside.isEmpty() ? randomPattern(random, 3) : "(" + randomPattern(random, 3) + ")" + beside;
-            RegexNode tree = new IRegexParser(pattern).parse();
+            RegexNode tree = new PatternReader(pattern).parse();
             IRegex regex = IRegex.parse(pattern);
             for (String input : inputs) {
                 boolean expected = ends(tree, input, start()).get(input.length());
