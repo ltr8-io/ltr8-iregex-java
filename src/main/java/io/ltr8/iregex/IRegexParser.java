@@ -52,34 +52,15 @@ public final class IRegexParser {
      */
     public IRegex parse(String pattern) {
         Objects.requireNonNull(pattern, "pattern");
-        if (!isLongerThan(minLength - 1, pattern)) {
+        if (Utf8Length.isShorterThan(pattern, minLength)) {
             throw new IRegexConstraintException(Constraint.MIN_LENGTH,
                     "pattern is shorter than the minimum length of " + minLength + " in UTF-8 bytes", pattern);
         }
-        if (isLongerThan(maxLength, pattern)) {
+        if (Utf8Length.isLongerThan(pattern, maxLength)) {
             throw new IRegexConstraintException(Constraint.MAX_LENGTH,
                     "pattern is longer than the maximum length of " + maxLength + " in UTF-8 bytes", pattern);
         }
         return IRegex.compile(pattern, generalCategory);
-    }
-
-    /**
-     * Whether {@code pattern} is more than {@code limit} bytes of UTF-8. A {@code char} is one to three of them, a
-     * surrogate pair being four and a lone surrogate counted as three, so most patterns are judged by their number of
-     * {@code char}s, and the rest counted no further than the limit.
-     */
-    private static boolean isLongerThan(int limit, String pattern) {
-        int chars = pattern.length();
-        if (chars > limit || 3 * chars <= limit) {
-            return chars > limit;
-        }
-        int bytes = 0;
-        for (int i = 0; i < chars && bytes <= limit; ) {
-            int c = pattern.codePointAt(i);
-            bytes += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
-            i += Character.charCount(c);
-        }
-        return bytes > limit;
     }
 
     /**
