@@ -117,7 +117,7 @@ class CodePointSetTest {
         int tested = 0;
         for (int c = 0; c < 2000; c++) {
             String pattern = randomClass(random);
-            CharClass cc = (CharClass) new IRegexParser(pattern).parse();
+            CharClass cc = (CharClass) new PatternReader(pattern).parse();
             IRegex regex = IRegex.parse(pattern, SOURCE);
             List<Integer> probes = new ArrayList<>();
             for (Member member : cc.members()) {

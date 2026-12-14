@@ -1,6 +1,6 @@
 # ltr8-iregex — RFC 9485 I-Regexp
 
-A Java library, `io.ltr8.iregex`: `IRegexParser` reads a pattern into a tree, and `NfaProgram` compiles the tree and
+A Java library, `io.ltr8.iregex`: `PatternReader` reads a pattern into a tree, and `NfaProgram` compiles the tree and
 matches whole strings against it without backtracking. It depends on nothing. Never delegate to `java.util.regex`:
 it is a laxer superset and not ReDoS-safe.
 

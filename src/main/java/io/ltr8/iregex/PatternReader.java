@@ -52,7 +52,7 @@ import java.util.OptionalInt;
  * subject to the license terms contained in, the Revised BSD License set forth in Section 4.c of the IETF Trust's
  * Legal Provisions Relating to IETF Documents (https://trustee.ietf.org/license-info).
  */
-final class IRegexParser {
+final class PatternReader {
 
     /** The deepest nesting of groups admitted. */
     static final int MAX_NESTING = 1000;
@@ -64,7 +64,7 @@ final class IRegexParser {
     private final int[] cp;
     private int pos;
 
-    IRegexParser(String source) {
+    PatternReader(String source) {
         this.source = source;
         this.cp = source.codePoints().toArray();
     }

@@ -88,7 +88,7 @@ public final class IRegex {
     public static IRegex parse(String pattern, IntUnaryOperator generalCategory) {
         Objects.requireNonNull(pattern, "pattern");
         Objects.requireNonNull(generalCategory, "generalCategory");
-        RegexNode tree = new IRegexParser(pattern).parse();
+        RegexNode tree = new PatternReader(pattern).parse();
         return new IRegex(pattern, generalCategory, NfaProgram.compile(tree, pattern, generalCategory));
     }
 

@@ -224,6 +224,6 @@ class IRegexTest {
     }
 
     private static RegexNode tree(String pattern) {
-        return new IRegexParser(pattern).parse();
+        return new PatternReader(pattern).parse();
     }
 }

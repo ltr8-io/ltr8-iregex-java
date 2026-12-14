@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
- * Every refusal {@link IRegexParser} makes, each reported at the code-point index of the first code point of the
+ * Every refusal {@link PatternReader} makes, each reported at the code-point index of the first code point of the
  * construct refused, a construct cut short by the end of the pattern included.
  */
 class RefusalPositionTest {

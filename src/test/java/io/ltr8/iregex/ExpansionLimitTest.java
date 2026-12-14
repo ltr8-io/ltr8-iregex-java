@@ -52,7 +52,7 @@ class ExpansionLimitTest {
     })
     void acceptsAPatternAtTheLimit(String pattern) {
         IRegex regex = IRegex.parse(pattern);
-        assertEquals(NfaProgram.MAX_INSTRUCTIONS, NfaProgram.size(new IRegexParser(pattern).parse()) + 1);
+        assertEquals(NfaProgram.MAX_INSTRUCTIONS, NfaProgram.size(new PatternReader(pattern).parse()) + 1);
         assertFalse(regex.matches("b".repeat(3)));
     }
 
@@ -73,7 +73,7 @@ class ExpansionLimitTest {
     @ParameterizedTest
     @MethodSource("onePast")
     void refusesOnePastTheLimitAtTheConstructThatCrosses(String pattern, int position) {
-        assertEquals(NfaProgram.MAX_INSTRUCTIONS + 1, NfaProgram.size(new IRegexParser(pattern).parse()) + 1);
+        assertEquals(NfaProgram.MAX_INSTRUCTIONS + 1, NfaProgram.size(new PatternReader(pattern).parse()) + 1);
         IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class, () -> IRegex.parse(pattern));
         assertEquals(TOO_LARGE, e.description());
         assertEquals(position, e.position());
@@ -159,7 +159,7 @@ class ExpansionLimitTest {
         int refused = 0;
         for (int i = 0; i < 2000; i++) {
             String pattern = randomPattern(random, 3);
-            long size = NfaProgram.size(new IRegexParser(pattern).parse()) + 1;
+            long size = NfaProgram.size(new PatternReader(pattern).parse()) + 1;
             if (size <= NfaProgram.MAX_INSTRUCTIONS) {
                 IRegex.parse(pattern).matches("ab");
                 accepted++;

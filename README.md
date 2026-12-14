@@ -280,7 +280,7 @@ Copyright (c) 2026, [Litterat Pty Ltd](https://litterat.io).
 
 Apache License 2.0; see [LICENSE](LICENSE).
 
-The grammar is [RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)'s, and the comments of `IRegexParser` quote ABNF
+The grammar is [RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)'s, and the comments of `PatternReader` quote ABNF
 productions from its section 3. Those productions carry the RFC's own terms:
 
 > Copyright (c) 2023 IETF Trust and the persons identified as authors of the code. All rights reserved.

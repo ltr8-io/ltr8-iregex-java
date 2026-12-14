@@ -22,7 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.stream.Stream;
 
-import static io.ltr8.iregex.IRegexParser.MAX_NESTING;
+import static io.ltr8.iregex.PatternReader.MAX_NESTING;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
- * Groups nest at most {@link IRegexParser#MAX_NESTING} deep, refused past that at {@link IRegex#parse}, and neither a
+ * Groups nest at most {@link PatternReader#MAX_NESTING} deep, refused past that at {@link IRegex#parse}, and neither a
  * pattern nested to the limit nor a long run of any other construct takes more stack than a small thread has: no
  * {@link StackOverflowError} escapes {@code parse} or {@code matches}.
  */
