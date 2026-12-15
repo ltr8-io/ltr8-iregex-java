@@ -70,7 +70,7 @@ class ConformanceSuiteTest {
             entry("code-points", 48),
             entry("corpus", 13_524),
             entry("grammar", 154),
-            entry("lengths", 207),
+            entry("lengths", 211),
             entry("limits", 465),
             entry("quamina", 997),
             entry("quantifiers", 92),
