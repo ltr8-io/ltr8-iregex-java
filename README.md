@@ -18,7 +18,8 @@ search within a string, capture groups or replace text.
 
 - Java 21 or later.
 - JPMS module `io.ltr8.iregex`, exporting the package `io.ltr8.iregex`.
-- No dependencies.
+- One dependency, [ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units) (`io.ltr8:ltr8-unicode-units`,
+  module `io.ltr8.unicode.units`), which counts a pattern's code points, and none outside the ltr8 libraries.
 - Maven coordinates `io.ltr8:ltr8-iregex:1.0.0`, on Maven Central:
 
   ```kotlin
@@ -64,8 +65,7 @@ try {
 | Test a whole string                   | `IRegex.matches(CharSequence)`                                        |
 | Get the source back                   | `IRegex.pattern()`, and `toString()`                                  |
 | Where and why a pattern was refused   | `IRegexSyntaxException.position()`, `description()`, `getMessage()`   |
-| The pattern refused, whole            | `IRegexSyntaxException.pattern()`                                     |
-| Why a pattern's length was refused    | `IRegexConstraintException.constraint()`, `description()`, `getMessage()`, `pattern()` |
+| Why a pattern's length was refused    | `IRegexConstraintException.constraint()`, `description()`, `getMessage()` |
 
 Those types, with `IRegexParser.Builder` and the enum `IRegexConstraintException.Constraint`, are the only public ones.
 A minor version may add a constraint; a caller that matches every constraint keeps a default arm.
@@ -79,14 +79,14 @@ was parsed with, so a parsed pattern serves as a cache key; every pattern parsed
 | A pattern      |                      1,024 |       8,192 |
 
 The limit is this library's, and not RFC 9485's, which gives a pattern no greatest length. It protects a program that
-takes patterns from elsewhere and sets no limit of its own. A length is the pattern's in UTF-8, in bytes, whatever the
-language of the port, so that every port refuses the same patterns: a character of ASCII is one, any other two to four,
-and a lone surrogate counts as three. A caller who needs longer patterns makes a parser that admits them, once, and
-parses any number with it:
+takes patterns from elsewhere and sets no limit of its own. A length is the pattern's in code points, whatever the
+language of the port, so that every port refuses the same patterns: every character is one, however many UTF-16 units
+or bytes of UTF-8 it takes, and a lone surrogate is one. A caller who needs longer patterns makes a parser that admits
+them, once, and parses any number with it:
 
 ```java
 IRegexParser parser = IRegex.parser().maxLength(4_096).build();
-IRegex skus = parser.parse(longPattern);      // up to 4,096 bytes of UTF-8
+IRegex skus = parser.parse(longPattern);      // up to 4,096 code points
 ```
 
 - `maxLength` is from 1 to 8,192, and `minLength`, 0 by default, from 0 to the `maxLength`. `build()` throws
@@ -100,11 +100,14 @@ IRegex skus = parser.parse(longPattern);      // up to 4,096 bytes of UTF-8
       IRegex.parse("a".repeat(1_025));
   } catch (IRegexConstraintException e) {
       e.constraint();    // MAX_LENGTH
-      e.description();   // pattern is longer than the maximum length of 1024 in UTF-8 bytes
+      e.description();   // pattern is longer than the maximum length of 1024 in code points
   }
   ```
 - **The length is judged first**, and then the grammar and the two fixed limits: on
   [how far a pattern expands and how deeply it nests](#rules-a-newcomer-meets). No option raises those.
+- **Judging the length reads little of the pattern.** A pattern of at most n UTF-16 units holds at most n code points,
+  and one of more than 2n at least n + 1, so a limit of n code points is answered from the pattern's length alone for
+  either. Only a pattern between is counted, by `String.codePointCount`, which reads at most 2n units.
 - **A pattern past 8,192 is not read by this library**, and no value lifts the limit. It takes a parser of one's own.
 - An input to `matches` has no limit.
 
@@ -238,20 +241,20 @@ point and the answer.
   `matches` throws neither it nor `IRegexConstraintException`. `position()` is the index, counted in code points from
   0, of the first code point of the construct refused: the `\` of an escape, the `[` of a class, the `(` of a group,
   the first character of a class range, the quantifier of a piece. A construct cut short by the end of the pattern is
-  reported at its start. `description()` is the reason alone; `getMessage()` adds the position and the pattern.
-- **A refusal's message can be logged whatever the pattern.** `getMessage()` shows a pattern longer than 64 code
-  points as the 64 around the position refused, each end cut off marked `...`, and shows a control character (U+0000
-  to U+001F, U+007F to U+009F), U+2028, U+2029, a bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E,
-  U+2066 to U+2069) or a lone surrogate as `\uXXXX`, in the pattern and in the description alike, so a pattern cannot
-  break, forge or reorder a line of a log. A pattern refused for its length is shown the same way, from its start.
-  `pattern()` is the pattern exactly as passed:
+  reported at its start. `description()` is the reason alone; `getMessage()` adds the position.
+- **A refusal holds nothing of the pattern, and is safe to log.** Its message states the kind of fault and the
+  position, or, for a pattern refused for its length, the limit; no description names a character of the pattern, and
+  neither exception has a cause or an accessor that returns the pattern. A caller that shows the pattern beside the
+  refusal quotes it itself, with ltr8-unicode-units' `io.ltr8.unicode.units.Quote`, which escapes what could break,
+  forge, hide in or reorder a line of a log:
 
   ```java
+  String pattern = "ok\n\\d";
   try {
-      IRegex.parse("ok\n\\d");
+      IRegex.parse(pattern);
   } catch (IRegexSyntaxException e) {
-      e.getMessage();    // '\d' is not a valid I-Regexp escape (at position 3 in "ok\u000A\d")
-      e.pattern();       // "ok\n\\d", its line feed included
+      e.getMessage();                              // invalid I-Regexp escape (at position 3)
+      e.getMessage() + " in " + Quote.of(pattern); // ... in "ok\u000A\u005Cd", if the caller shows it
   }
   ```
 - **A pattern that expands too far is refused at parse.** A bounded quantifier is compiled by repeating its atom,

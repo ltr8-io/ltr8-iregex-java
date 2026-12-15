@@ -33,24 +33,24 @@ class RefusalPositionTest {
 
     static Stream<Arguments> refusals() {
         return Stream.of(
-                arguments("a)", "unexpected ')'", 1),
-                arguments("*abc", "unexpected '*' where an atom was expected", 0),
-                arguments("a**", "unexpected '*' where an atom was expected", 2),
-                arguments("a\\", "trailing '\\' escape", 1),
-                arguments("\\d", "'\\d' is not a valid I-Regexp escape", 0),
-                arguments("ab\\d", "'\\d' is not a valid I-Regexp escape", 2),
-                arguments("[\\d]", "'\\d' is not a valid I-Regexp escape", 1),
-                arguments("\\&", "'\\&' is not a valid I-Regexp escape", 0),     // below the lowest metacharacter
-                arguments("[\\~]", "'\\~' is not a valid I-Regexp escape", 1),   // above the highest
-                arguments("\\pL", "expected '{'", 0),
-                arguments("\\p{L", "expected '}'", 0),
-                arguments("\\p{", "expected '}'", 0),
-                arguments("\\P{L", "expected '}'", 0),
-                arguments("[\\p{L]", "expected '}'", 1),
-                arguments("\\p{IsGreek}", "'\\p{IsGreek}' is not a valid I-Regexp Unicode category", 0),
-                arguments("[a\\p{Foo}]", "'\\p{Foo}' is not a valid I-Regexp Unicode category", 2),
-                arguments("\\P{Foo}", "'\\P{Foo}' is not a valid I-Regexp Unicode category", 0),
-                arguments("[a\\P{Foo}]", "'\\P{Foo}' is not a valid I-Regexp Unicode category", 2),
+                arguments("a)", "unexpected closing parenthesis", 1),
+                arguments("*abc", "unexpected character where an atom was expected", 0),
+                arguments("a**", "unexpected character where an atom was expected", 2),
+                arguments("a\\", "trailing backslash", 1),
+                arguments("\\d", "invalid I-Regexp escape", 0),
+                arguments("ab\\d", "invalid I-Regexp escape", 2),
+                arguments("[\\d]", "invalid I-Regexp escape", 1),
+                arguments("\\&", "invalid I-Regexp escape", 0),     // below the lowest metacharacter
+                arguments("[\\~]", "invalid I-Regexp escape", 1),   // above the highest
+                arguments("\\pL", "expected an opening brace", 0),
+                arguments("\\p{L", "expected a closing brace", 0),
+                arguments("\\p{", "expected a closing brace", 0),
+                arguments("\\P{L", "expected a closing brace", 0),
+                arguments("[\\p{L]", "expected a closing brace", 1),
+                arguments("\\p{IsGreek}", "invalid I-Regexp Unicode category", 0),
+                arguments("[a\\p{Foo}]", "invalid I-Regexp Unicode category", 2),
+                arguments("\\P{Foo}", "invalid I-Regexp Unicode category", 0),
+                arguments("[a\\P{Foo}]", "invalid I-Regexp Unicode category", 2),
                 arguments("[a", "unterminated character class", 0),
                 arguments("[", "unterminated character class", 0),
                 arguments("x[a-", "unterminated character class", 1),
@@ -58,30 +58,30 @@ class RefusalPositionTest {
                 arguments("[^-", "unterminated character class", 0),
                 arguments("[a-b-", "unterminated character class", 0),
                 arguments("[\\p{L}-", "unterminated character class", 0),
-                arguments("[a-\\", "trailing '\\' in character class", 3),
-                arguments("[\\p", "expected '{'", 1),
-                arguments("[\\p{", "expected '}'", 1),
+                arguments("[a-\\", "trailing backslash in character class", 3),
+                arguments("[\\p", "expected an opening brace", 1),
+                arguments("[\\p{", "expected a closing brace", 1),
                 // Refused whatever follows: no range ends at a bare '-'.
-                arguments("[a--]", "'-' is not valid inside a character class", 3),
+                arguments("[a--]", "invalid character inside a character class", 3),
                 arguments("[]", "empty character class", 0),
                 arguments("[^]", "empty character class", 0),
-                arguments("x[z-a]", "character range 'z-a' is out of order", 2),
-                arguments("[\\--!]", "character range '--!' is out of order", 1),
-                arguments("[\\", "trailing '\\' in character class", 1),
-                arguments("[a[]", "'[' is not valid inside a character class", 2),
-                arguments("a{2,1}", "quantifier {2,1} is out of order", 1),
+                arguments("x[z-a]", "character range is out of order", 2),
+                arguments("[\\--!]", "character range is out of order", 1),
+                arguments("[\\", "trailing backslash in character class", 1),
+                arguments("[a[]", "invalid character inside a character class", 2),
+                arguments("a{2,1}", "quantifier bounds are out of order", 1),
                 arguments("a{", "expected a decimal quantity", 1),
                 arguments("a{,3}", "expected a decimal quantity", 1),
                 arguments("a{2,x}", "expected a decimal quantity", 1),
                 arguments("a{2,", "expected a decimal quantity", 1),
                 arguments("a{2147483648}", "quantifier is too large", 1),
-                arguments("a{2", "expected '}'", 1),
-                arguments("a{2,3", "expected '}'", 1),
-                arguments("(a", "expected ')'", 0),
-                arguments("a(b(c)", "expected ')'", 1),
-                arguments("((a)", "expected ')'", 0),
+                arguments("a{2", "expected a closing brace", 1),
+                arguments("a{2,3", "expected a closing brace", 1),
+                arguments("(a", "expected a closing parenthesis", 0),
+                arguments("a(b(c)", "expected a closing parenthesis", 1),
+                arguments("((a)", "expected a closing parenthesis", 0),
                 // Counted in code points, so a supplementary character is one.
-                arguments("\uD83D\uDE00\\d", "'\\d' is not a valid I-Regexp escape", 1),
+                arguments("\uD83D\uDE00\\d", "invalid I-Regexp escape", 1),
                 arguments("a{200000}", "pattern expands to too many states to compile", 1));
     }
 
@@ -91,7 +91,6 @@ class RefusalPositionTest {
         IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class, () -> IRegex.parse(pattern));
         assertEquals(description, e.description());
         assertEquals(position, e.position());
-        assertEquals(pattern, e.pattern());
-        assertEquals(description + " (at position " + position + " in \"" + pattern + "\")", e.getMessage());
+        assertEquals(description + " (at position " + position + ")", e.getMessage());
     }
 }

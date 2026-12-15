@@ -15,6 +15,8 @@
  */
 package io.ltr8.iregex;
 
+import io.ltr8.unicode.units.CodePoints;
+
 import java.util.function.IntUnaryOperator;
 
 /**
@@ -54,9 +56,8 @@ final class UnicodeCategories {
         int type = generalCategory.applyAsInt(codePoint);
         long membership = type >= 0 && type < MEMBERSHIP.length ? MEMBERSHIP[type] : 0;
         if (membership == 0) {
-            throw new IllegalArgumentException(String.format(
-                    "the general category source returned %d for U+%04X, which is not a Character.getType constant"
-                            + " other than SURROGATE", type, codePoint));
+            throw new IllegalArgumentException("the general category source returned " + type + " for "
+                    + CodePoints.name(codePoint) + ", which is not a Character.getType constant other than SURROGATE");
         }
         return membership;
     }

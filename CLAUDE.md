@@ -1,8 +1,14 @@
 # ltr8-iregex — RFC 9485 I-Regexp
 
 A Java library, `io.ltr8.iregex`: `IRegexParser` judges a pattern's length, `PatternReader` reads the pattern into a
-tree, and `NfaProgram` compiles the tree and matches whole strings against it without backtracking. It depends on
-nothing. Never delegate to `java.util.regex`: it is a laxer superset and not ReDoS-safe.
+tree, and `NfaProgram` compiles the tree and matches whole strings against it without backtracking. Never delegate to
+`java.util.regex`: it is a laxer superset and not ReDoS-safe.
+
+Its runtime dependencies are of the ltr8 family alone. It has one, ltr8-unicode-units (`io.ltr8:ltr8-unicode-units`,
+module `io.ltr8.unicode.units`): a pattern's length in code points, and a code point's `U+` name, are
+that library's, and this one holds no copy of them. Where the JDK answers one of those questions alike and faster,
+ltr8-unicode-units takes the JDK's answer itself; this library does not go round it. A match steps through its input
+with the JDK's own `Character.codePointAt`, which is the units library's step over a whole text.
 
 `README.md` is the account a consumer reads. Outstanding work is the hub's issues, and this repository keeps no list
 of its own.
@@ -158,7 +164,8 @@ released is the project's, set at the hub, and every port releases it together, 
 
 ## Conventions
 
-- Java 21, and no runtime dependency; JUnit (Jupiter) for tests only.
+- Java 21, and no runtime dependency outside the ltr8 libraries: ltr8-unicode-units alone. JUnit (Jupiter) for tests
+  only.
 - **A comment says why, never what.** The code says what it does and a test's name says what must hold. A comment
   earns its place with the invariant a reader would break or the reason the obvious alternative is wrong. Present
   tense, current contract: no dates, no "used to", no "no longer". An edit deletes the comments it makes untrue.
@@ -187,13 +194,17 @@ Each is easy to break silently; the test that holds it is named.
   neither detects nor reports a version; a test of a category uses a code point whose category is the same on every
   supported Java (`GeneralCategoryTest`). A source's answer that is no constant, or is `SURROGATE`, is an
   `IllegalArgumentException` from `matches` (`CategorySourceTest`).
+- The module requires `java.base` and `io.ltr8.unicode.units` alone, neither transitively, since no type of the
+  units library is in the surface (`IRegexTest.theModuleExportsTheOnePackageAndRequiresTheBaseAndUnicodeUnitsAlone`).
 - The syntax tree (`RegexNode`, `RegexCategory`) is not exported; `IRegex`, `IRegexParser` with its `Builder`,
   `IRegexSyntaxException` and `IRegexConstraintException` with its `Constraint` are the only public types, with exactly
   the public members `IRegexTest.onlyIRegexItsParserAndItsExceptionsArePublic` lists.
-- Every public parse judges the pattern's length first, in `IRegexParser.parse`, in bytes of UTF-8: 1,024 by default
-  and 8,192 at most (`PatternLengthTest`, and the conformance suite's `lengths` family). `Utf8Length` has the two checks,
-  each a yes or a no (`Utf8LengthTest`). `IRegex.compile` judges no length: `IRegexParser` calls it, and so does a test
-  that needs a pattern longer than any parser admits.
+- Every public parse judges the pattern's length first, in `IRegexParser.parse`, in code points, a lone surrogate
+  one: 1,024 by default and 8,192 at most, as every limit of the library's own counts (`PatternLengthTest`, and the
+  conformance suite's `lengths` family). ltr8-unicode-units' `CodePoints.isShorterThan` and `isLongerThan` are the two
+  checks, each a yes or a no, answered from the length in UTF-16 units where it settles them, and otherwise from at
+  most 2n units for a limit of n. `IRegex.compile` judges no length: `IRegexParser` calls it, and so does a test that
+  needs a pattern longer than any parser admits.
 - `IRegexConstraintException` has no position, and neither it nor `IRegexSyntaxException` extends the other
   (`IRegexTest`, `PatternLengthTest`).
 - `parse` judges the expansion limit and compiles; `matches` throws neither of the parse's exceptions. `NfaProgram.size`
@@ -207,8 +218,11 @@ Each is easy to break silently; the test that holds it is named.
   the builder iterate. A recursive walk would fail the 256 KB-stack tests (`NestingLimitTest`, `SmallStack`).
 - A class or category escape compiles once to a `CodePointSet` that every copy shares; a test is a binary search and
   at most one question to the category source, never a pass over the members (`CodePointSetTest`).
-- Whatever a description or message quotes of the pattern goes through `IRegexSyntaxException.show`, and the message
-  shows at most 64 code points of the pattern (`RefusalMessageTest`).
+- A refusal holds nothing of the pattern, so that it is safe to log (ltr8-io/ltr8-io-standards#64): no message,
+  description, accessor or cause holds a character of it or a value made from it, such as a quantifier's bounds or a
+  category's name. A description names the kind of fault; the message adds the position, or a constraint's the limit
+  passed (`RefusalHoldsNothingOfThePatternTest`). A caller who shows the pattern quotes it with
+  `io.ltr8.unicode.units.Quote` itself.
 - `IRegexSyntaxException.position()` is the code-point index of the first code point of the construct refused, a
   construct cut short by the end included (`RefusalPositionTest`).
 - An input holding a lone surrogate matches no pattern, and the category source is never asked about one

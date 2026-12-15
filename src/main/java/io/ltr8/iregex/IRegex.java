@@ -33,9 +33,9 @@ import java.util.function.IntUnaryOperator;
  * expensive: measured on JDK 25, such a pattern took 0.5 to 0.8 seconds per 1,000 characters of input, a figure that
  * depends on the machine and is only indicative. A caller that takes both patterns and inputs from untrusted sources
  * bounds the length of the input as well.
- * <p><b>The length limit.</b> A pattern is at most 1,024 bytes of UTF-8 long, which for ASCII is its number of
- * characters, and a parser made by {@link #parser()} may admit up to 8,192. The limit is this library's, and not RFC
- * 9485's. A longer pattern is refused with an {@link IRegexConstraintException}, before its grammar is judged.
+ * <p><b>The length limit.</b> A pattern is at most 1,024 code points long, a lone surrogate one, and a parser made
+ * by {@link #parser()} may admit up to 8,192. The limit is this library's, and not RFC 9485's. A longer pattern is
+ * refused with an {@link IRegexConstraintException}, before its grammar is judged.
  * <p><b>The expansion limit.</b> A pattern is compiled to an automaton of at most 200,000 instructions, in which
  * a bounded quantifier repeats its atom, so {@code a{0,1000000}} and {@code (a{1000}){1000}} exceed it. RFC 9485
  * allows an implementation to limit bounded quantifiers; this one refuses such a pattern at {@link #parse}, with
@@ -65,7 +65,7 @@ public final class IRegex {
      * Parses {@code pattern} as an I-Regexp whose {@code \p{..}} and {@code \P{..}} are judged by the running JDK's
      * Unicode data, {@link Character#getType(int)}. Two patterns parsed this way are equal when their text is.
      *
-     * @throws IRegexConstraintException if {@code pattern} is longer than 1,024 bytes of UTF-8
+     * @throws IRegexConstraintException if {@code pattern} is longer than 1,024 code points
      * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or passes the expansion or the nesting
      *         limit
      * @throws NullPointerException if {@code pattern} is null
@@ -86,7 +86,7 @@ public final class IRegex {
      * {@link Character#SURROGATE}, makes {@link #matches} throw {@link IllegalArgumentException}; an exception the
      * function throws propagates from {@link #matches}.
      *
-     * @throws IRegexConstraintException if {@code pattern} is longer than 1,024 bytes of UTF-8
+     * @throws IRegexConstraintException if {@code pattern} is longer than 1,024 code points
      * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or passes the expansion or the nesting
      *         limit
      * @throws NullPointerException if either argument is null
@@ -97,7 +97,7 @@ public final class IRegex {
     }
 
     /**
-     * The options of a parser, each at its default: a pattern of at most 1,024 bytes of UTF-8, judged by the running
+     * The options of a parser, each at its default: a pattern of at most 1,024 code points, judged by the running
      * JDK's Unicode data, as {@link #parse(String)} takes it.
      */
     public static IRegexParser.Builder parser() {
@@ -107,7 +107,7 @@ public final class IRegex {
     /** {@code pattern} read and compiled whatever its length, which {@link IRegexParser#parse} judges. */
     static IRegex compile(String pattern, IntUnaryOperator generalCategory) {
         RegexNode tree = new PatternReader(pattern).parse();
-        return new IRegex(pattern, generalCategory, NfaProgram.compile(tree, pattern, generalCategory));
+        return new IRegex(pattern, generalCategory, NfaProgram.compile(tree, generalCategory));
     }
 
     /**

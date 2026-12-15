@@ -78,10 +78,10 @@ final class NfaProgram {
      * @throws IRegexSyntaxException if the program would exceed {@link #MAX_INSTRUCTIONS}, at the position
      *         {@link Sizes#crossing} names
      */
-    static NfaProgram compile(RegexNode tree, String pattern, IntUnaryOperator generalCategory) {
+    static NfaProgram compile(RegexNode tree, IntUnaryOperator generalCategory) {
         long size = Sizes.ofRoot().of(tree) + 1;
         if (size > MAX_INSTRUCTIONS) {
-            throw new IRegexSyntaxException("pattern expands to too many states to compile", pattern,
+            throw new IRegexSyntaxException("pattern expands to too many states to compile",
                     Sizes.remembered().crossing(tree, MAX_INSTRUCTIONS - 1));
         }
         Builder builder = new Builder((int) size, generalCategory);

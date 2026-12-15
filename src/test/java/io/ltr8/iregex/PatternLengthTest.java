@@ -19,13 +19,12 @@ import io.ltr8.iregex.IRegexConstraintException.Constraint;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.function.IntUnaryOperator;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,17 +34,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class PatternLengthTest {
 
-    /** The figures README.md states, in bytes of UTF-8, of which a supplementary character is four. */
+    /** The figures README.md states, in code points, of which a supplementary character is one, two UTF-16 units. */
     @Test
-    void aPatternIsAtMost1024BytesByDefaultAnd8192AtMost() {
-        String smile = "😀";
+    void aPatternIsAtMost1024CodePointsByDefaultAnd8192AtMost() {
+        String smile = "\uD83D\uDE00";
         IRegexParser longest = IRegex.parser().maxLength(8_192).build();
-        assertEquals(1_024, IRegex.parse(smile.repeat(256)).pattern().getBytes(UTF_8).length);
-        assertEquals(8_192, longest.parse(smile.repeat(2_048)).pattern().getBytes(UTF_8).length);
+        assertEquals(2_048, IRegex.parse(smile.repeat(1_024)).pattern().length());
+        assertEquals(16_384, longest.parse(smile.repeat(8_192)).pattern().length());
 
-        assertRefused("pattern is longer than the maximum length of 1024 in UTF-8 bytes", smile.repeat(256) + "a",
+        assertRefused("pattern is longer than the maximum length of 1024 in code points", smile.repeat(1_024) + "a",
                 IRegex.parser().build());
-        assertRefused("pattern is longer than the maximum length of 8192 in UTF-8 bytes", smile.repeat(2_048) + "a",
+        assertRefused("pattern is longer than the maximum length of 8192 in code points", smile.repeat(8_192) + "a",
                 longest);
         assertThrows(IllegalArgumentException.class, () -> IRegex.parser().maxLength(8_193).build());
     }
@@ -54,8 +53,38 @@ class PatternLengthTest {
         IRegexConstraintException e = assertThrows(IRegexConstraintException.class, () -> parser.parse(pattern));
         assertEquals(Constraint.MAX_LENGTH, e.constraint());
         assertEquals(description, e.description());
-        assertEquals(description + " (in \"" + "😀".repeat(64) + "...\")", e.getMessage());
-        assertSame(pattern, e.pattern());
+        assertEquals(description, e.getMessage());
+    }
+
+    /**
+     * Every width of character counts one, a lone surrogate too, at each edge of a limit set low: a pattern of
+     * {@code n} code points is admitted by a {@code maxLength} of {@code n} and a {@code minLength} of {@code n}, and
+     * refused by one fewer and one more, whatever its UTF-16 units and bytes of UTF-8.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"a", "\u00E9", "\u20AC", "\uD83D\uDE00", "\uD800", "\uDFFF"})
+    void everyCodePointCountsOne(String c) {
+        String filler = "[" + c + "]";
+        for (int n = 3; n <= 6; n++) {
+            String pattern = filler + c.repeat(n - 3);
+            int length = n;
+            if (Character.isSurrogate(c.charAt(0)) && c.length() == 1) {
+                pattern = "a".repeat(n - 1) + c;
+            }
+            String p = pattern;
+            Constraint max = assertThrows(IRegexConstraintException.class,
+                    () -> IRegex.parser().maxLength(length - 1).build().parse(p)).constraint();
+            assertEquals(Constraint.MAX_LENGTH, max);
+            Constraint min = assertThrows(IRegexConstraintException.class,
+                    () -> IRegex.parser().minLength(length + 1).maxLength(length + 1).build().parse(p)).constraint();
+            assertEquals(Constraint.MIN_LENGTH, min);
+            IRegexParser exactly = IRegex.parser().minLength(length).maxLength(length).build();
+            if (Character.isSurrogate(c.charAt(0)) && c.length() == 1) {
+                assertThrows(IRegexSyntaxException.class, () -> exactly.parse(p));
+            } else {
+                exactly.parse(p);
+            }
+        }
     }
 
     /** With a source of categories beside the pattern, the default limit is the same. */
