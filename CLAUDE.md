@@ -5,7 +5,7 @@ tree, and `NfaProgram` compiles the tree and matches whole strings against it wi
 `java.util.regex`: it is a laxer superset and not ReDoS-safe.
 
 Its runtime dependencies are of the ltr8 family alone. It has one, ltr8-unicode-units (`io.ltr8:ltr8-unicode-units`,
-module `io.ltr8.unicode.units`), not yet released: a pattern's length in code points, and a code point's `U+` name, are
+module `io.ltr8.unicode.units`): a pattern's length in code points, and a code point's `U+` name, are
 that library's, and this one holds no copy of them. Where the JDK answers one of those questions alike and faster,
 ltr8-unicode-units takes the JDK's answer itself; this library does not go round it. A match steps through its input
 with the JDK's own `Character.codePointAt`, which is the units library's step over a whole text.
@@ -40,7 +40,6 @@ the original, and the issue and pull-request numbers in its message are that rep
 ## Build
 
 ```
-scripts/fetch-units.sh           # ltr8-unicode-units at the commit UNITS_PIN names, into .units/
 scripts/fetch-suite.sh           # the conformance suite at the hub commit SUITE_PIN names, into .suite/
 ./gradlew build                  # compiles, generates the Javadoc (doclint) and runs the tests
 ./gradlew test --tests "io.ltr8.iregex.RefusalPositionTest"
@@ -50,15 +49,6 @@ scripts/check-line-length.sh     # lines this working tree adds over 125 charact
 
 The build compiles for Java 21 on whichever JDK runs it. The tests run on that JDK, so a change is tested on Java 21
 and on the newest released Java, not an early-access build, by running the build under each (`JAVA_HOME`).
-
-ltr8-unicode-units is built from its source until it is released. `scripts/fetch-units.sh` copies
-ltr8-io/ltr8-unicode-units-java at the commit `UNITS_PIN` names into `.units/`, from the sibling
-`../ltr8-unicode-units-java` when that holds the commit and otherwise from GitHub, and `settings.gradle.kts` includes
-`.units/` as a build, so that `io.ltr8:ltr8-unicode-units:1.0.0-SNAPSHOT` resolves to it. The settings refuse a
-`.units/` that is missing or at another commit, before any task runs. CI runs the script before the build. `.units/`
-is ignored by git and is in no jar. Moving `UNITS_PIN` is a change of its own, with the tests run at the new commit.
-The script, and the settings' lines that include `.units/`, are the same in every ltr8 library that depends on
-ltr8-unicode-units this way: nothing in them names this library. `harness/run.sh` puts its classes on the class path.
 
 The tests include the project's conformance suite, which `ConformanceSuiteTest` reads from `.suite/cases/`: the hub's
 `conformance/cases/` at the commit `SUITE_PIN` names, whose `README.md` is the contract the reader is written to.
@@ -152,10 +142,6 @@ The checks before a pull request is opened:
   hub's.
 
 ## Releasing
-
-A release waits for ltr8-unicode-units' release too: a POM that names a snapshot is no release, so nothing is
-published to Maven Central until ltr8-unicode-units is, and the release's pull request then takes out `UNITS_PIN`,
-`scripts/fetch-units.sh`, the settings' `includeBuild` and CI's fetch, and names the version released.
 
 A release goes to Maven Central as one signed archive, and once published it is permanent: a release waits for the
 owner's word for that version, its tag and its publishing alike, and publishing is the owner's own act. The version

@@ -20,7 +20,7 @@ java {
 }
 
 dependencies {
-    implementation("io.ltr8:ltr8-unicode-units:1.0.0-SNAPSHOT")
+    implementation("io.ltr8:ltr8-unicode-units:1.0.0")
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -50,6 +50,15 @@ tasks.withType<Test> {
         // The reader's report is its standard output, and on a failure its message; by default Gradle shows neither.
         showStandardStreams = true
         exceptionFormat = TestExceptionFormat.FULL
+    }
+}
+
+// harness/run.sh compiles its programs against the library and runs them on this class path.
+tasks.register("harnessClasspath") {
+    dependsOn("classes")
+    val classpath = sourceSets.main.get().runtimeClasspath
+    doLast {
+        println(classpath.asPath)
     }
 }
 
