@@ -24,7 +24,10 @@ public final class IRegexConstraintException extends IllegalArgumentException {
 
     private static final long serialVersionUID = 1L;
 
-    /** The option that refused a pattern. */
+    /**
+     * The option that refused a pattern. A minor version may add a constraint; a caller that
+     * matches every constraint keeps a default arm.
+     */
     public enum Constraint {
 
         /** The pattern is shorter than {@link IRegexParser.Builder#minLength(int)}. */
