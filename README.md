@@ -71,6 +71,7 @@ try {
 | Why a pattern's length was refused    | `IRegexConstraintException.constraint()`, `description()`, `getMessage()`, `pattern()` |
 
 Those types, with `IRegexParser.Builder` and the enum `IRegexConstraintException.Constraint`, are the only public ones.
+A minor version may add a constraint; a caller that matches every constraint keeps a default arm.
 Two `IRegex` are equal when their patterns are equal and they judge categories by the same source, whatever options each
 was parsed with, so a parsed pattern serves as a cache key; every pattern parsed without a source shares one.
 
