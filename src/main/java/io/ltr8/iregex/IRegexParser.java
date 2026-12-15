@@ -16,6 +16,7 @@
 package io.ltr8.iregex;
 
 import io.ltr8.iregex.IRegexConstraintException.Constraint;
+import io.ltr8.unicode.units.CodePoints;
 
 import java.util.Objects;
 import java.util.function.IntUnaryOperator;
@@ -41,7 +42,7 @@ public final class IRegexParser {
     }
 
     /**
-     * Parses {@code pattern} as an I-Regexp. Its length, in bytes of UTF-8, is judged first, before the grammar is. The
+     * Parses {@code pattern} as an I-Regexp. Its length, in code points, is judged first, before the grammar is. The
      * {@link IRegex} is equal to one of the same pattern and the same category source, whatever the lengths each was
      * parsed under.
      *
@@ -52,20 +53,21 @@ public final class IRegexParser {
      */
     public IRegex parse(String pattern) {
         Objects.requireNonNull(pattern, "pattern");
-        if (Utf8Length.isShorterThan(pattern, minLength)) {
+        if (CodePoints.isShorterThan(pattern, minLength)) {
             throw new IRegexConstraintException(Constraint.MIN_LENGTH,
-                    "pattern is shorter than the minimum length of " + minLength + " in UTF-8 bytes", pattern);
+                    "pattern is shorter than the minimum length of " + minLength + " in code points", pattern);
         }
-        if (Utf8Length.isLongerThan(pattern, maxLength)) {
+        if (CodePoints.isLongerThan(pattern, maxLength)) {
             throw new IRegexConstraintException(Constraint.MAX_LENGTH,
-                    "pattern is longer than the maximum length of " + maxLength + " in UTF-8 bytes", pattern);
+                    "pattern is longer than the maximum length of " + maxLength + " in code points", pattern);
         }
         return IRegex.compile(pattern, generalCategory);
     }
 
     /**
      * The options of an {@link IRegexParser}, each at its default until set: from {@link IRegex#parser()}. A length
-     * is the pattern's in UTF-8, in bytes, and a lone surrogate, which UTF-8 does not have, counts as three.
+     * is the pattern's in code points, a lone surrogate one. A limit of n code points is answered from the pattern's
+     * length in UTF-16 units wherever that settles it, and otherwise from at most 2n of them.
      */
     public static final class Builder {
 

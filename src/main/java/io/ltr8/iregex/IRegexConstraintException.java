@@ -47,7 +47,7 @@ public final class IRegexConstraintException extends IllegalArgumentException {
 
     /**
      * {@link #description()}, then the pattern, as in
-     * {@code pattern is shorter than the minimum length of 3 in UTF-8 bytes (in "ab")}. It can be logged whatever the
+     * {@code pattern is shorter than the minimum length of 3 in code points (in "ab")}. It can be logged whatever the
      * pattern: the pattern is shown as {@link IRegexSyntaxException#getMessage()} shows one, but from its start, so
      * that one longer than 64 code points is its first 64 and {@code ...}. The message is for reading;
      * {@link #pattern()} is the pattern exactly as passed.

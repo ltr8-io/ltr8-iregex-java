@@ -26,6 +26,9 @@ import io.ltr8.iregex.RegexNode.Member;
 import io.ltr8.iregex.RegexNode.Repeat;
 import io.ltr8.iregex.RegexNode.Sequence;
 
+import io.ltr8.unicode.units.CodePoints;
+import io.ltr8.unicode.units.Utf16;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -378,8 +381,8 @@ final class PatternReader {
         try {
             return RegexCategory.valueOf(name);
         } catch (IllegalArgumentException e) {
-            boolean cut = name.codePointCount(0, name.length()) > CATEGORY_NAME_SHOWN;
-            String shown = cut ? name.substring(0, name.offsetByCodePoints(0, CATEGORY_NAME_SHOWN)) + "..." : name;
+            boolean cut = CodePoints.isLongerThan(name, CATEGORY_NAME_SHOWN);
+            String shown = cut ? name.substring(0, Utf16.index(name, CATEGORY_NAME_SHOWN)) + "..." : name;
             throw error("'\\" + (complement ? 'P' : 'p') + "{" + IRegexSyntaxException.show(shown)
                     + "}' is not a valid I-Regexp Unicode category", start);
         }

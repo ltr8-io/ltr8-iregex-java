@@ -48,7 +48,7 @@
  * gives a measured figure.
  *
  * <p><b>A pattern that is too long is refused.</b> The RFC gives a pattern no greatest length. This library reads one of
- * at most 1,024 bytes of UTF-8, or up to 8,192 where a parser from {@link io.ltr8.iregex.IRegex#parser()} says so, and
+ * at most 1,024 code points, or up to 8,192 where a parser from {@link io.ltr8.iregex.IRegex#parser()} says so, and
  * refuses a longer one with {@link io.ltr8.iregex.IRegexConstraintException}.
  *
  * <p><b>A pattern that expands too far is refused.</b> A bounded quantifier such as {@code a{2,4}} repeats its atom

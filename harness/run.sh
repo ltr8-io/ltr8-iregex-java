@@ -10,6 +10,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$here")
 bin=${JAVA_HOME:+$JAVA_HOME/bin/}
 lib=$root/build/classes/java/main
+# ltr8-unicode-units, built from .units/ until it is released (README, Building).
+[[ -d $root/.units ]] && lib=$lib:$root/.units/build/classes/java/main
 out=$root/build/harness
 
 if [[ $# -eq 0 ]]; then

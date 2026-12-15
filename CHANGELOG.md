@@ -6,7 +6,7 @@ What each version of `io.ltr8:ltr8-iregex` changed. The versions are the project
 
 What breaks:
 
-- **A pattern longer than 1,024 bytes of UTF-8 is refused**, and 1.0.0 reads it. A parser made with a higher limit
+- **A pattern longer than 1,024 code points is refused**, and 1.0.0 reads it. A parser made with a higher limit
   reads it, up to 8,192: `IRegex.parser().maxLength(8_192).build().parse(pattern)`. The refusal is the new
   `IRegexConstraintException`, an `IllegalArgumentException` that a `catch` of `IRegexSyntaxException` does not catch. A
   pattern longer than 8,192 is not read ([#18](https://github.com/ltr8-io/ltr8-iregex/issues/18)).
@@ -14,7 +14,11 @@ What breaks:
 What else changes:
 
 - Added: `IRegex.parser()` makes an `IRegexParser` with a least and a greatest length of a pattern, `minLength` and
-  `maxLength`, and a source of categories ([#18](https://github.com/ltr8-io/ltr8-iregex/issues/18)).
+  `maxLength`, and a source of categories ([#18](https://github.com/ltr8-io/ltr8-iregex/issues/18)). A length counts
+  code points, a lone surrogate one, as every limit of the ltr8 libraries' own does
+  ([#31](https://github.com/ltr8-io/ltr8-iregex/issues/31)).
+- Added: a dependency on ltr8-unicode-units, which counts a pattern's code points and names a code point by its `U+`
+  name ([#31](https://github.com/ltr8-io/ltr8-iregex/issues/31)).
 - Fixed: the POM names the project's issues, where a problem is reported. It named none
   ([#5](https://github.com/ltr8-io/ltr8-iregex/issues/5)).
 
