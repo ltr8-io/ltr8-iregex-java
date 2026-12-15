@@ -70,11 +70,11 @@ class ConformanceSuiteTest {
             entry("code-points", 48),
             entry("corpus", 13_524),
             entry("grammar", 154),
-            entry("lengths", 204),
+            entry("lengths", 207),
             entry("limits", 465),
             entry("quamina", 997),
             entry("quantifiers", 92),
-            entry("refusals", 398));
+            entry("refusals", 485));
 
     private static final Pattern COMMIT = Pattern.compile("[0-9a-f]{40}");
     private static final Pattern NAME = Pattern.compile("[a-z0-9-]+(\\.[a-z0-9-]+)*");

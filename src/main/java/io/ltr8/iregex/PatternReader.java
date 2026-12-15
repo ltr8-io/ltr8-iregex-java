@@ -27,6 +27,7 @@ import io.ltr8.iregex.RegexNode.Repeat;
 import io.ltr8.iregex.RegexNode.Sequence;
 
 import io.ltr8.unicode.units.CodePoints;
+import io.ltr8.unicode.units.Quote;
 import io.ltr8.unicode.units.Utf16;
 
 import java.util.ArrayDeque;
@@ -42,8 +43,8 @@ import java.util.OptionalInt;
  * \s}, character-class subtraction, capture/back-references, lookaround, Unicode blocks, non-greedy
  * quantifiers -- is a {@link IRegexSyntaxException}, no separate rejection pass needed. Each refusal is
  * reported at the first code point of the construct refused, which is why a production records where it starts
- * before it advances. A fragment of the pattern a description quotes is shown as {@link IRegexSyntaxException#show}
- * makes it.
+ * before it advances. A fragment of the pattern a description quotes, the backslash of an escape included, is written
+ * as {@link IRegexSyntaxException#getMessage()} writes the pattern.
  * <p>The groups open are kept on a stack of their own rather than the Java stack, so that a parse takes the same
  * Java stack however deeply the pattern nests; {@link #MAX_NESTING} bounds that heap stack and the tree's depth.
  *
@@ -282,7 +283,7 @@ final class PatternReader {
                 if (isSingleCharEscMeta(c)) {
                     yield c;
                 }
-                throw error("'\\" + display(c) + "' is not a valid I-Regexp escape", start);
+                throw error("'" + shown("\\" + Character.toString(c)) + "' is not a valid I-Regexp escape", start);
             }
         };
         advance();
@@ -382,8 +383,8 @@ final class PatternReader {
             return RegexCategory.valueOf(name);
         } catch (IllegalArgumentException e) {
             boolean cut = CodePoints.isLongerThan(name, CATEGORY_NAME_SHOWN);
-            String shown = cut ? name.substring(0, Utf16.index(name, CATEGORY_NAME_SHOWN)) + "..." : name;
-            throw error("'\\" + (complement ? 'P' : 'p') + "{" + IRegexSyntaxException.show(shown)
+            String shown = cut ? shown(name.substring(0, Utf16.index(name, CATEGORY_NAME_SHOWN))) + "..." : shown(name);
+            throw error("'\\" + (complement ? 'P' : 'p') + "{" + shown
                     + "}' is not a valid I-Regexp Unicode category", start);
         }
     }
@@ -423,7 +424,11 @@ final class PatternReader {
     }
 
     private static String display(int codePoint) {
-        return IRegexSyntaxException.show(Character.toString(codePoint));
+        return shown(Character.toString(codePoint));
+    }
+
+    private static String shown(String fragment) {
+        return IRegexSyntaxException.backslashes(Quote.escape(fragment));
     }
 
     /** A parsed quantifier's bounds; {@code max} empty means unbounded. */

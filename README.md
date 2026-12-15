@@ -244,12 +244,17 @@ point and the answer.
   0, of the first code point of the construct refused: the `\` of an escape, the `[` of a class, the `(` of a group,
   the first character of a class range, the quantifier of a piece. A construct cut short by the end of the pattern is
   reported at its start. `description()` is the reason alone; `getMessage()` adds the position and the pattern.
-- **A refusal's message can be logged whatever the pattern.** `getMessage()` shows a pattern longer than 64 code
-  points as the 64 around the position refused, each end cut off marked `...`, and shows a control character (U+0000
-  to U+001F, U+007F to U+009F), U+2028, U+2029, a bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E,
-  U+2066 to U+2069) or a lone surrogate as `\uXXXX`, in the pattern and in the description alike, so a pattern cannot
-  break, forge or reorder a line of a log. A pattern refused for its length is shown the same way, from its start.
-  `pattern()` is the pattern exactly as passed:
+- **A refusal's message can be logged whatever the pattern.** `getMessage()` quotes the pattern as every ltr8 library
+  quotes text it refused, by [ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units): in double quotes, a
+  control character (U+0000 to U+001F, U+007F to U+009F), U+2028, U+2029, `"`, a lone surrogate or an invisible
+  character (a format character or other default ignorable, the bidirectional controls among them) as `\uXXXX`, or
+  `\u{XXXXX}` beyond the Basic Multilingual Plane, so a pattern cannot break, forge, hide in or reorder a line of a
+  log. A pattern longer than 40 code points is shown as the 40 about the position refused, each end cut off marked
+  `...` inside the quotes: the pattern is never secret, and a refusal of a regular expression is of use only with the
+  text about it. A backslash is written as itself, and as `\u005C` only before a `u`: RFC 9485 has no `\u` escape,
+  so the pattern's escapes read as written and every `\u` of a message is the quotation's. A description quotes the
+  pattern's pieces alike, and a pattern refused for its length is quoted the same way, from its start. `pattern()` is
+  the pattern exactly as passed:
 
   ```java
   try {

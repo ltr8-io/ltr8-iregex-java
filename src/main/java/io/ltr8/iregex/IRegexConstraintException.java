@@ -15,6 +15,8 @@
  */
 package io.ltr8.iregex;
 
+import io.ltr8.unicode.units.Quote;
+
 /**
  * Thrown by {@link IRegex#parse} and {@link IRegexParser#parse} when a pattern is shorter or longer than the parser
  * admits. Such a pattern is not malformed, and may be an I-Regexp: the library declines it before its grammar is
@@ -39,7 +41,7 @@ public final class IRegexConstraintException extends IllegalArgumentException {
     private final String pattern;
 
     IRegexConstraintException(Constraint constraint, String description, String pattern) {
-        super(description + " (in \"" + IRegexSyntaxException.excerpt(pattern) + "\")");
+        super(description + " (in " + IRegexSyntaxException.backslashes(Quote.of(pattern)) + ")");
         this.constraint = constraint;
         this.description = description;
         this.pattern = pattern;
@@ -48,8 +50,8 @@ public final class IRegexConstraintException extends IllegalArgumentException {
     /**
      * {@link #description()}, then the pattern, as in
      * {@code pattern is shorter than the minimum length of 3 in code points (in "ab")}. It can be logged whatever the
-     * pattern: the pattern is shown as {@link IRegexSyntaxException#getMessage()} shows one, but from its start, so
-     * that one longer than 64 code points is its first 64 and {@code ...}. The message is for reading;
+     * pattern: the pattern is quoted as {@link IRegexSyntaxException#getMessage()} quotes one, but from its start, so
+     * that one longer than 40 code points is its first 40 and {@code ...}. The message is for reading;
      * {@link #pattern()} is the pattern exactly as passed.
      */
     @Override

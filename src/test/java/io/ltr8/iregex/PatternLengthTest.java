@@ -54,7 +54,7 @@ class PatternLengthTest {
         IRegexConstraintException e = assertThrows(IRegexConstraintException.class, () -> parser.parse(pattern));
         assertEquals(Constraint.MAX_LENGTH, e.constraint());
         assertEquals(description, e.description());
-        assertEquals(description + " (in \"" + "\uD83D\uDE00".repeat(64) + "...\")", e.getMessage());
+        assertEquals(description + " (in \"" + "\uD83D\uDE00".repeat(40) + "...\")", e.getMessage());
         assertSame(pattern, e.pattern());
     }
 

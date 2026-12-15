@@ -15,6 +15,10 @@
  */
 package io.ltr8.iregex;
 
+import io.ltr8.unicode.units.CodePoints;
+import io.ltr8.unicode.units.Quote;
+import io.ltr8.unicode.units.Utf16;
+
 /**
  * Thrown by {@link IRegex#parse} and {@link IRegexParser#parse} when a pattern is not an I-Regexp: outside the grammar
  * RFC 9485 defines, or within it and compiling to more than the expansion limit allows or nesting groups deeper than the
@@ -25,15 +29,21 @@ public final class IRegexSyntaxException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
-    /** The code points of the pattern a message shows at most. */
-    private static final int EXCERPT = 64;
+    /** The code points of the pattern before the position that a message shows, of the 40 it shows at most. */
+    private static final int BEFORE = 20;
+
+    /** The code points {@link Quote#of(CharSequence)} shows at most. */
+    private static final int SHOWN = 40;
+
+    /** The quotation's escape of a backslash: six characters, the backslash and {@code u005C}. */
+    private static final String ESCAPED_BACKSLASH = "\\u005C";
 
     private final String description;
     private final String pattern;
     private final int position;
 
     IRegexSyntaxException(String description, String pattern, int position) {
-        super(description + " (at position " + position + " in \"" + excerpt(pattern, position) + "\")");
+        super(description + " (at position " + position + " in " + excerpt(pattern, position) + ")");
         this.description = description;
         this.pattern = pattern;
         this.position = position;
@@ -41,12 +51,16 @@ public final class IRegexSyntaxException extends RuntimeException {
 
     /**
      * {@link #description()}, then the position and the pattern, as in
-     * {@code '\d' is not a valid I-Regexp escape (at position 0 in "\d{4}")}. It can be logged whatever the pattern:
-     * a pattern longer than 64 code points is shown as the 64 around the position refused, each end cut off marked
-     * {@code ...}, and a control character (U+0000 to U+001F and U+007F to U+009F), a line or paragraph separator
-     * (U+2028, U+2029), a bidirectional control (U+061C, U+200E, U+200F, U+202A to U+202E and U+2066 to U+2069) or a
-     * lone surrogate is shown, here and in the description, as {@code \}{@code uXXXX}, its code in four hexadecimal
-     * digits. The message is for reading; {@link #pattern()} is the pattern exactly as passed.
+     * <code>'&#92;d' is not a valid I-Regexp escape (at position 0 in "&#92;d{4}")</code>. It can be logged whatever the
+     * pattern: the pattern is quoted as every {@code ltr8} library quotes text it refused, by ltr8-unicode-units'
+     * quotation, in double quotes, each control, separator, invisible character and lone surrogate and {@code "}
+     * escaped as <code>&#92;uXXXX</code>, or <code>&#92;u{XXXXX}</code> beyond the Basic Multilingual Plane. A
+     * backslash is written as itself, and as <code>&#92;u005C</code> only directly before a {@code u}: RFC 9485 has no
+     * <code>&#92;u</code> escape, so a pattern's escapes read as written, and every <code>&#92;u</code> of a message is
+     * the quotation's. A pattern of more than 40 code points is shown as the 40 about the position refused, each end
+     * cut off marked {@code ...} inside the quotes: a pattern is never secret, and a refusal is read by the text about
+     * it. A description writes the pieces of the pattern it quotes alike. The message is for reading;
+     * {@link #pattern()} is the pattern exactly as passed.
      */
     @Override
     public String getMessage() {
@@ -76,57 +90,34 @@ public final class IRegexSyntaxException extends RuntimeException {
         return position;
     }
 
-    /** {@code text} with each code point that could break, forge or reorder a line of a log shown as its escape. */
-    static String show(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        text.codePoints().forEach(c -> show(c, out));
-        return out.toString();
-    }
-
-    private static void show(int c, StringBuilder out) {
-        if (c < 0x20 || (c >= 0x7F && c <= 0x9F) || c == 0x2028 || c == 0x2029 || isBidiControl(c)
-                || (c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE)) {
-            out.append(String.format("\\u%04X", c));
-        } else {
-            out.appendCodePoint(c);
-        }
+    /**
+     * The quotation of the 40 code points about {@code position}, {@value #BEFORE} before it where the pattern allows,
+     * which {@link Quote#of(CharSequence, int, int)} cuts and marks at the end; a start after the pattern's is marked
+     * after the opening quote.
+     */
+    private static String excerpt(String pattern, int position) {
+        int from = Math.max(0, Math.min(position - BEFORE, CodePoints.length(pattern) - SHOWN));
+        String quoted = backslashes(Quote.of(pattern, Utf16.index(pattern, from), pattern.length()));
+        return from == 0 ? quoted : "\"..." + quoted.substring(1);
     }
 
     /**
-     * Whether {@code c} has Unicode's Bidi_Control property. Each such code point is invisible and changes the order
-     * in which a terminal or a log viewer displays the text about it, the rest of the message included.
+     * {@code quoted}, an output of {@link Quote}, with each escaped backslash written as itself but where a {@code u}
+     * follows. Every backslash of such an output begins an escape, so each <code>&#92;u005C</code> in it is one.
      */
-    private static boolean isBidiControl(int c) {
-        return c == 0x061C || c == 0x200E || c == 0x200F || (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069);
-    }
-
-    /** {@code pattern} as a message shows it from its start. */
-    static String excerpt(String pattern) {
-        // Cut first, to no fewer than the code points shown and one more, so that the cost is not the pattern's length.
-        return excerpt(pattern.substring(0, Math.min(pattern.length(), 2 * (EXCERPT + 1))), 0);
-    }
-
-    private static String excerpt(String pattern, int position) {
-        int length = pattern.codePointCount(0, pattern.length());
+    static String backslashes(String quoted) {
+        int at = quoted.indexOf(ESCAPED_BACKSLASH);
+        if (at < 0) {
+            return quoted;
+        }
+        StringBuilder out = new StringBuilder(quoted.length());
         int from = 0;
-        int to = length;
-        if (length > EXCERPT) {
-            from = Math.max(0, Math.min(position - EXCERPT / 2, length - EXCERPT));
-            to = from + EXCERPT;
+        for (; at >= 0; at = quoted.indexOf(ESCAPED_BACKSLASH, from)) {
+            out.append(quoted, from, at);
+            from = at + ESCAPED_BACKSLASH.length();
+            boolean beforeU = from < quoted.length() && quoted.charAt(from) == 'u';
+            out.append(beforeU ? ESCAPED_BACKSLASH : "\\");
         }
-        StringBuilder out = new StringBuilder();
-        if (from > 0) {
-            out.append("...");
-        }
-        int offset = pattern.offsetByCodePoints(0, from);
-        for (int i = from; i < to; i++) {
-            int c = pattern.codePointAt(offset);
-            show(c, out);
-            offset += Character.charCount(c);
-        }
-        if (to < length) {
-            out.append("...");
-        }
-        return out.toString();
+        return out.append(quoted, from, quoted.length()).toString();
     }
 }

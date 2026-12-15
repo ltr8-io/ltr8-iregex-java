@@ -232,8 +232,11 @@ Each is easy to break silently; the test that holds it is named.
   the builder iterate. A recursive walk would fail the 256 KB-stack tests (`NestingLimitTest`, `SmallStack`).
 - A class or category escape compiles once to a `CodePointSet` that every copy shares; a test is a binary search and
   at most one question to the category source, never a pass over the members (`CodePointSetTest`).
-- Whatever a description or message quotes of the pattern goes through `IRegexSyntaxException.show`, and the message
-  shows at most 64 code points of the pattern (`RefusalMessageTest`).
+- Whatever a description or message quotes of the pattern goes through ltr8-unicode-units' `Quote`, then
+  `IRegexSyntaxException.backslashes`, and the message shows at most 40 code points of the pattern
+  (`RefusalMessageTest`). The library writes no escape of its own: a backslash is the one change, written as itself
+  but before a `u`, since RFC 9485 has no `\u` escape and a regex refusal is read by the pattern's own escapes. The
+  pattern is never secret, so the window is about the position.
 - `IRegexSyntaxException.position()` is the code-point index of the first code point of the construct refused, a
   construct cut short by the end included (`RefusalPositionTest`).
 - An input holding a lone surrogate matches no pattern, and the category source is never asked about one
