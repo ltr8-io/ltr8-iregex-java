@@ -107,7 +107,7 @@ public final class IRegex {
     /** {@code pattern} read and compiled whatever its length, which {@link IRegexParser#parse} judges. */
     static IRegex compile(String pattern, IntUnaryOperator generalCategory) {
         RegexNode tree = new PatternReader(pattern).parse();
-        return new IRegex(pattern, generalCategory, NfaProgram.compile(tree, pattern, generalCategory));
+        return new IRegex(pattern, generalCategory, NfaProgram.compile(tree, generalCategory));
     }
 
     /**

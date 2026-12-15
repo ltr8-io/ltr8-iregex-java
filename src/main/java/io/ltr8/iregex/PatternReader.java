@@ -26,9 +26,6 @@ import io.ltr8.iregex.RegexNode.Member;
 import io.ltr8.iregex.RegexNode.Repeat;
 import io.ltr8.iregex.RegexNode.Sequence;
 
-import io.ltr8.unicode.units.CodePoints;
-import io.ltr8.unicode.units.Quote;
-import io.ltr8.unicode.units.Utf16;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -43,8 +40,8 @@ import java.util.OptionalInt;
  * \s}, character-class subtraction, capture/back-references, lookaround, Unicode blocks, non-greedy
  * quantifiers -- is a {@link IRegexSyntaxException}, no separate rejection pass needed. Each refusal is
  * reported at the first code point of the construct refused, which is why a production records where it starts
- * before it advances. A fragment of the pattern a description quotes, the backslash of an escape included, is written
- * as {@link IRegexSyntaxException#getMessage()} writes the pattern.
+ * before it advances. A description names the kind of fault and no character of the pattern: a refusal holds nothing
+ * of the input.
  * <p>The groups open are kept on a stack of their own rather than the Java stack, so that a parse takes the same
  * Java stack however deeply the pattern nests; {@link #MAX_NESTING} bounds that heap stack and the tree's depth.
  *
@@ -61,15 +58,10 @@ final class PatternReader {
     /** The deepest nesting of groups admitted. */
     static final int MAX_NESTING = 1000;
 
-    /** The code points of an unknown category's name that its description quotes. */
-    private static final int CATEGORY_NAME_SHOWN = 16;
-
-    private final String source;
     private final int[] cp;
     private int pos;
 
     PatternReader(String source) {
-        this.source = source;
         this.cp = source.codePoints().toArray();
     }
 
@@ -84,7 +76,7 @@ final class PatternReader {
                 advance();
             } else if (c == ')') {
                 if (open.isEmpty()) {
-                    throw error("unexpected ')'");
+                    throw error("unexpected closing parenthesis");
                 }
                 advance();
                 RegexNode group = new Group(level.close());
@@ -102,7 +94,7 @@ final class PatternReader {
             }
         }
         if (!open.isEmpty()) {
-            throw error("expected ')'", level.start);
+            throw error("expected a closing parenthesis", level.start);
         }
         return level.close();
     }
@@ -169,7 +161,7 @@ final class PatternReader {
             advance();
             return new Literal(c, start);
         }
-        throw error("unexpected '" + display(c) + "' where an atom was expected");
+        throw error("unexpected character where an atom was expected");
     }
 
     /** {@code SingleCharEsc} (a literal) or {@code charClassEsc} ({@code \p}/{@code \P}). */
@@ -177,7 +169,7 @@ final class PatternReader {
         int start = pos;
         advance(); // the backslash
         if (atEnd()) {
-            throw error("trailing '\\' escape", start);
+            throw error("trailing backslash", start);
         }
         int c = current();
         if (c == 'p' || c == 'P') {
@@ -190,14 +182,14 @@ final class PatternReader {
     private CategoryEscape categoryEscape(int start) {
         boolean complement = current() == 'P';
         advance(); // 'p' or 'P'
-        expect('{', start);
+        expect('{', "expected an opening brace", start);
         StringBuilder name = new StringBuilder();
         while (!atEnd() && current() != '}') {
             name.appendCodePoint(current());
             advance();
         }
-        expect('}', start);
-        return new CategoryEscape(category(name.toString(), complement, start), complement, start);
+        expect('}', "expected a closing brace", start);
+        return new CategoryEscape(category(name.toString(), start), complement, start);
     }
 
     /** {@code charClassExpr = "[" [ "^" ] ( "-" / CCE1 ) *CCE1 [ "-" ] "]"} */
@@ -240,8 +232,7 @@ final class PatternReader {
                     advance(); // '-'
                     int hi = ccChar();
                     if (hi < lo) {
-                        throw error("character range '" + display(lo) + "-" + display(hi) + "' is out of order",
-                                low);
+                        throw error("character range is out of order", low);
                     }
                     members.add(new ClassRange(lo, hi));
                 } else {
@@ -261,7 +252,7 @@ final class PatternReader {
         if (c == '\\') {
             advance();
             if (atEnd()) {
-                throw error("trailing '\\' in character class", start);
+                throw error("trailing backslash in character class", start);
             }
             return singleCharEsc(start);
         }
@@ -269,7 +260,7 @@ final class PatternReader {
             advance();
             return c;
         }
-        throw error("'" + display(c) + "' is not valid inside a character class", start);
+        throw error("invalid character inside a character class", start);
     }
 
     /** A {@code SingleCharEsc} body (the char after the {@code \} at {@code start}); the code point it denotes. */
@@ -283,7 +274,7 @@ final class PatternReader {
                 if (isSingleCharEscMeta(c)) {
                     yield c;
                 }
-                throw error("'" + shown("\\" + Character.toString(c)) + "' is not a valid I-Regexp escape", start);
+                throw error("invalid I-Regexp escape", start);
             }
         };
         advance();
@@ -317,14 +308,14 @@ final class PatternReader {
             } else {
                 int m = quantExact(start);
                 if (m < min) {
-                    throw error("quantifier {" + min + "," + m + "} is out of order", start);
+                    throw error("quantifier bounds are out of order", start);
                 }
                 max = OptionalInt.of(m);
             }
         } else {
             max = OptionalInt.of(min); // {n}
         }
-        expect('}', start);
+        expect('}', "expected a closing brace", start);
         return new Quant(min, max);
     }
 
@@ -378,14 +369,11 @@ final class PatternReader {
         return c >= '0' && c <= '9';
     }
 
-    private RegexCategory category(String name, boolean complement, int start) {
+    private RegexCategory category(String name, int start) {
         try {
             return RegexCategory.valueOf(name);
         } catch (IllegalArgumentException e) {
-            boolean cut = CodePoints.isLongerThan(name, CATEGORY_NAME_SHOWN);
-            String shown = cut ? shown(name.substring(0, Utf16.index(name, CATEGORY_NAME_SHOWN))) + "..." : shown(name);
-            throw error("'\\" + (complement ? 'P' : 'p') + "{" + shown
-                    + "}' is not a valid I-Regexp Unicode category", start);
+            throw error("invalid I-Regexp Unicode category", start);
         }
     }
 
@@ -407,10 +395,10 @@ final class PatternReader {
         pos++;
     }
 
-    /** Consumes {@code ch}, or refuses the construct begun at {@code start} that needed it. */
-    private void expect(int ch, int start) {
+    /** Consumes {@code ch}, or refuses the construct begun at {@code start} that needed it, for {@code why}. */
+    private void expect(int ch, String why, int start) {
         if (atEnd() || cp[pos] != ch) {
-            throw error("expected '" + display(ch) + "'", start);
+            throw error(why, start);
         }
         pos++;
     }
@@ -420,15 +408,7 @@ final class PatternReader {
     }
 
     private IRegexSyntaxException error(String message, int at) {
-        return new IRegexSyntaxException(message, source, at);
-    }
-
-    private static String display(int codePoint) {
-        return shown(Character.toString(codePoint));
-    }
-
-    private static String shown(String fragment) {
-        return IRegexSyntaxException.backslashes(Quote.escape(fragment));
+        return new IRegexSyntaxException(message, at);
     }
 
     /** A parsed quantifier's bounds; {@code max} empty means unbounded. */

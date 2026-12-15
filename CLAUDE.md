@@ -218,11 +218,11 @@ Each is easy to break silently; the test that holds it is named.
   the builder iterate. A recursive walk would fail the 256 KB-stack tests (`NestingLimitTest`, `SmallStack`).
 - A class or category escape compiles once to a `CodePointSet` that every copy shares; a test is a binary search and
   at most one question to the category source, never a pass over the members (`CodePointSetTest`).
-- Whatever a description or message quotes of the pattern goes through ltr8-unicode-units' `Quote`, then
-  `IRegexSyntaxException.backslashes`, and the message shows at most 40 code points of the pattern
-  (`RefusalMessageTest`). The library writes no escape of its own: a backslash is the one change, written as itself
-  but before a `u`, since RFC 9485 has no `\u` escape and a regex refusal is read by the pattern's own escapes. The
-  pattern is never secret, so the window is about the position.
+- A refusal holds nothing of the pattern, so that it is safe to log (ltr8-io/ltr8-io-standards#64): no message,
+  description, accessor or cause holds a character of it or a value made from it, such as a quantifier's bounds or a
+  category's name. A description names the kind of fault; the message adds the position, or a constraint's the limit
+  passed (`RefusalHoldsNothingOfThePatternTest`). A caller who shows the pattern quotes it with
+  `io.ltr8.unicode.units.Quote` itself.
 - `IRegexSyntaxException.position()` is the code-point index of the first code point of the construct refused, a
   construct cut short by the end included (`RefusalPositionTest`).
 - An input holding a lone surrogate matches no pattern, and the category source is never asked about one

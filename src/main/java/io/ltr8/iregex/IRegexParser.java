@@ -55,11 +55,11 @@ public final class IRegexParser {
         Objects.requireNonNull(pattern, "pattern");
         if (CodePoints.isShorterThan(pattern, minLength)) {
             throw new IRegexConstraintException(Constraint.MIN_LENGTH,
-                    "pattern is shorter than the minimum length of " + minLength + " in code points", pattern);
+                    "pattern is shorter than the minimum length of " + minLength + " in code points");
         }
         if (CodePoints.isLongerThan(pattern, maxLength)) {
             throw new IRegexConstraintException(Constraint.MAX_LENGTH,
-                    "pattern is longer than the maximum length of " + maxLength + " in code points", pattern);
+                    "pattern is longer than the maximum length of " + maxLength + " in code points");
         }
         return IRegex.compile(pattern, generalCategory);
     }

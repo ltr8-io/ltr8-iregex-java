@@ -188,13 +188,13 @@ class IRegexTest {
 
         assertEquals(Set.of("parse(String)", "parse(String,IntUnaryOperator)", "parser()", "matches(CharSequence)",
                 "pattern()", "toString()", "equals(Object)", "hashCode()"), publicMembers(IRegex.class));
-        assertEquals(Set.of("description()", "pattern()", "position()", "getMessage()"),
+        assertEquals(Set.of("description()", "position()", "getMessage()"),
                 publicMembers(IRegexSyntaxException.class));
         assertEquals(Set.of("parse(String)"), publicMembers(IRegexParser.class));
         assertEquals(Set.of("minLength(int)", "maxLength(int)", "generalCategory(IntUnaryOperator)", "build()"),
                 publicMembers(IRegexParser.Builder.class));
         // No position: no character of a pattern refused for its length is at fault.
-        assertEquals(Set.of("constraint()", "description()", "pattern()", "getMessage()"),
+        assertEquals(Set.of("constraint()", "description()"),
                 publicMembers(IRegexConstraintException.class));
     }
 

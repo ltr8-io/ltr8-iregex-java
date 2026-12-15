@@ -15,12 +15,13 @@
  */
 package io.ltr8.iregex;
 
-import io.ltr8.unicode.units.Quote;
-
 /**
  * Thrown by {@link IRegex#parse} and {@link IRegexParser#parse} when a pattern is shorter or longer than the parser
  * admits. Such a pattern is not malformed, and may be an I-Regexp: the library declines it before its grammar is
  * judged, so this is no {@link IRegexSyntaxException} and has no position. {@link IRegex#matches} never throws it.
+ *
+ * <p>It holds nothing of the pattern, and has no cause: its message is its {@link #description()}, which states the
+ * limit passed.
  */
 public final class IRegexConstraintException extends IllegalArgumentException {
 
@@ -40,26 +41,10 @@ public final class IRegexConstraintException extends IllegalArgumentException {
     }
 
     private final Constraint constraint;
-    private final String description;
-    private final String pattern;
 
-    IRegexConstraintException(Constraint constraint, String description, String pattern) {
-        super(description + " (in " + IRegexSyntaxException.backslashes(Quote.of(pattern)) + ")");
+    IRegexConstraintException(Constraint constraint, String description) {
+        super(description);
         this.constraint = constraint;
-        this.description = description;
-        this.pattern = pattern;
-    }
-
-    /**
-     * {@link #description()}, then the pattern, as in
-     * {@code pattern is shorter than the minimum length of 3 in code points (in "ab")}. It can be logged whatever the
-     * pattern: the pattern is quoted as {@link IRegexSyntaxException#getMessage()} quotes one, but from its start, so
-     * that one longer than 40 code points is its first 40 and {@code ...}. The message is for reading;
-     * {@link #pattern()} is the pattern exactly as passed.
-     */
-    @Override
-    public String getMessage() {
-        return super.getMessage();
     }
 
     /** The option that refused the pattern. */
@@ -67,13 +52,11 @@ public final class IRegexConstraintException extends IllegalArgumentException {
         return constraint;
     }
 
-    /** Why the pattern was refused, without the pattern, for a caller that words its own message. */
+    /**
+     * Why the pattern was refused, as in {@code pattern is shorter than the minimum length of 3 in code points}: the
+     * message, for a caller that words its own.
+     */
     public String description() {
-        return description;
-    }
-
-    /** The pattern refused, as passed to the parse. */
-    public String pattern() {
-        return pattern;
+        return getMessage();
     }
 }

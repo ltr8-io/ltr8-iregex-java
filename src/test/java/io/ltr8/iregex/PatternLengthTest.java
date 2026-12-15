@@ -25,7 +25,6 @@ import java.util.function.IntUnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,8 +53,7 @@ class PatternLengthTest {
         IRegexConstraintException e = assertThrows(IRegexConstraintException.class, () -> parser.parse(pattern));
         assertEquals(Constraint.MAX_LENGTH, e.constraint());
         assertEquals(description, e.description());
-        assertEquals(description + " (in \"" + "\uD83D\uDE00".repeat(40) + "...\")", e.getMessage());
-        assertSame(pattern, e.pattern());
+        assertEquals(description, e.getMessage());
     }
 
     /**

@@ -10,11 +10,18 @@ What breaks:
   reads it, up to 8,192: `IRegex.parser().maxLength(8_192).build().parse(pattern)`. The refusal is the new
   `IRegexConstraintException`, an `IllegalArgumentException` that a `catch` of `IRegexSyntaxException` does not catch. A
   pattern longer than 8,192 is not read ([#18](https://github.com/ltr8-io/ltr8-iregex/issues/18)).
-- **A refusal's message quotes the pattern as every ltr8 library quotes text it refused**, by ltr8-unicode-units: at
-  most 40 code points, where 1.0.0 showed 64, and `"`, the invisible characters and those beyond the Basic
-  Multilingual Plane escaped as well, as `\uXXXX` or `\u{XXXXX}`. A backslash is written as itself but before a
-  `u`, where it is `\u005C`; a description quotes the pattern's pieces alike
-  ([#31](https://github.com/ltr8-io/ltr8-iregex/issues/31)).
+- **A refusal holds nothing of the pattern**, so that it is safe to log whatever the pattern holds
+  ([#31](https://github.com/ltr8-io/ltr8-iregex/issues/31), ltr8-io/ltr8-io-standards#64). A message is the
+  description and the position, as in `invalid I-Regexp escape (at position 0)`, where 1.0.0 quoted the pattern and
+  its pieces; a refusal for a length is its description alone. A description names the kind of fault and no
+  character, so these are reworded: `unexpected closing parenthesis`, `expected a closing parenthesis`,
+  `expected an opening brace`, `expected a closing brace`, `trailing backslash`, `trailing backslash in character
+  class`, `unexpected character where an atom was expected`, `invalid character inside a character class`,
+  `invalid I-Regexp escape`, `invalid I-Regexp Unicode category`, `character range is out of order` and `quantifier
+  bounds are out of order`; the others are as they were. A caller that compares a message compares the new wording, and
+  one that shows the pattern quotes it itself, with ltr8-unicode-units' `io.ltr8.unicode.units.Quote`.
+- **Removed: `IRegexSyntaxException.pattern()`**, which returned the pattern refused. A caller that needs the pattern
+  keeps the one it passed to `parse`; compile again, and use that.
 
 What else changes:
 
@@ -22,8 +29,8 @@ What else changes:
   `maxLength`, and a source of categories ([#18](https://github.com/ltr8-io/ltr8-iregex/issues/18)). A length counts
   code points, a lone surrogate one, as every limit of the ltr8 libraries' own does
   ([#31](https://github.com/ltr8-io/ltr8-iregex/issues/31)).
-- Added: a dependency on ltr8-unicode-units, which counts a pattern's code points, names a code point by its `U+`
-  name and quotes a refused pattern ([#31](https://github.com/ltr8-io/ltr8-iregex/issues/31)).
+- Added: a dependency on ltr8-unicode-units, which counts a pattern's code points and names a code point by its
+  `U+` name ([#31](https://github.com/ltr8-io/ltr8-iregex/issues/31)).
 - Fixed: the POM names the project's issues, where a problem is reported. It named none
   ([#5](https://github.com/ltr8-io/ltr8-iregex/issues/5)).
 
