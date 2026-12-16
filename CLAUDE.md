@@ -137,9 +137,8 @@ The checks before a pull request is opened:
   deleted, and none describes the change.
 - `README.md` says what the library now does. A change a caller can see changes the README in the same pull request:
   the public types, the limits, the refusals, the figures for time and allocation.
-- `CHANGELOG.md` has an entry for a change a user of the library sees, under the next version's heading,
-  `## <version> (unreleased)`, naming its hub issue. What breaks comes first. A change to the tests, the build or the
-  documents alone has none.
+- `CHANGELOG.md` has an entry for a change a user of the library sees, under `## Unreleased`, naming its hub issue. What
+  breaks comes first. A change to the tests, the build or the documents alone has none.
 - The invariants below hold, each still naming the test that holds it, and change only where an invariant changed.
 - A change to how `NfaProgram` matches is measured before and after with `harness/` (`AllocBench`, `TimeBench`,
   `LimitTime`) on both Javas, and a figure the README or this file quotes is restated if it moved.
@@ -156,8 +155,8 @@ major version is the project's, set at the hub, and every port releases it toget
 the same steps, and moves no other port's number. A prerelease is this port's own too, and claims no alignment. Only
 Gradle's own plugins take part; the upload is `curl`.
 
-1. A pull request, by Shipping a change, sets `version` in `build.gradle.kts` to the release and puts the day in
-   place of `(unreleased)` in that version's heading of `CHANGELOG.md`, and on the owner's word its merge commit is
+1. A pull request, by Shipping a change, sets `version` in `build.gradle.kts` to the release and heads the
+   `Unreleased` section of `CHANGELOG.md` with that version and the day, and on the owner's word its merge commit is
    tagged `v<version>`. The day is the one Maven Central publishes the version on, and is corrected where it turns out
    another.
 2. `./gradlew centralBundle`, on that tag, makes `build/central/ltr8-iregex-<version>-central-bundle.zip`: the jars,

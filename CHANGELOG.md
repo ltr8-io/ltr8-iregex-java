@@ -2,7 +2,7 @@
 
 What each version of `io.ltr8:ltr8-iregex` changed. The versions are the project's, the same in every port.
 
-## 1.1.0 (unreleased)
+## Unreleased
 
 What breaks:
 
