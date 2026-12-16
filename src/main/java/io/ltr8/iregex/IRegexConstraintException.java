@@ -20,16 +20,13 @@ package io.ltr8.iregex;
  * admits. Such a pattern is not malformed, and may be an I-Regexp: the library declines it before its grammar is
  * judged, so this is no {@link IRegexSyntaxException} and has no position. {@link IRegex#matches} never throws it.
  *
- * <p>It holds nothing of the pattern, and has no cause: its message is its {@link #description()}, which states the
- * limit passed.
+ * <p>Its message is its {@link #description()}, which states the bound passed, and {@link #bound()} gives the figure.
  */
-public final class IRegexConstraintException extends IllegalArgumentException {
-
-    private static final long serialVersionUID = 1L;
+public final class IRegexConstraintException extends IRegexParserException {
 
     /**
-     * The option that refused a pattern. A minor version may add a constraint; a caller that
-     * matches every constraint keeps a default arm.
+     * The option that refused a pattern. A minor version may add a constraint; a caller that matches every constraint
+     * keeps a default arm. A new kind of refusal is a change a caller sees too (see {@link IRegexParserException}).
      */
     public enum Constraint {
 
@@ -41,15 +38,25 @@ public final class IRegexConstraintException extends IllegalArgumentException {
     }
 
     private final Constraint constraint;
+    private final int bound;
 
-    IRegexConstraintException(Constraint constraint, String description) {
+    IRegexConstraintException(Constraint constraint, int bound, String description) {
         super(description);
         this.constraint = constraint;
+        this.bound = bound;
     }
 
     /** The option that refused the pattern. */
     public Constraint constraint() {
         return constraint;
+    }
+
+    /**
+     * The figure the pattern was held to, in code points: the parser's least length for {@code MIN_LENGTH}, its
+     * greatest for {@code MAX_LENGTH}. Every constraint of this version has one; one with none would answer -1.
+     */
+    public int bound() {
+        return bound;
     }
 
     /**

@@ -33,16 +33,21 @@ import java.util.function.IntUnaryOperator;
  * expensive: measured on JDK 25, such a pattern took 0.5 to 0.8 seconds per 1,000 characters of input, a figure that
  * depends on the machine and is only indicative. A caller that takes both patterns and inputs from untrusted sources
  * bounds the length of the input as well.
- * <p><b>The length limit.</b> A pattern is at most 1,024 code points long, a lone surrogate one, and a parser made
- * by {@link #parser()} may admit up to 8,192. The limit is this library's, and not RFC 9485's. A longer pattern is
+ * <p><b>The length bound.</b> A pattern is at most 1,024 code points long, a lone surrogate one, and a parser made
+ * by {@link #parser()} may admit up to 8,192. The bound is this library's, and not RFC 9485's. A longer pattern is
  * refused with an {@link IRegexConstraintException}, before its grammar is judged.
- * <p><b>The expansion limit.</b> A pattern is compiled to an automaton of at most 200,000 instructions, in which
- * a bounded quantifier repeats its atom, so {@code a{0,1000000}} and {@code (a{1000}){1000}} exceed it. RFC 9485
- * allows an implementation to limit bounded quantifiers; this one refuses such a pattern at {@link #parse}, with
- * an {@link IRegexSyntaxException}, and {@link #matches} never throws one.
- * <p><b>The nesting limit.</b> Groups nest at most 1,000 deep; a pattern nesting deeper is refused at
- * {@link #parse}, at the {@code (} that passes the limit. Neither {@link #parse} nor {@link #matches} takes more
- * of the thread's stack for a longer or deeper pattern.
+ * <p><b>The limits.</b> Three bounds no option moves are this library's limits, and a pattern past one is refused at
+ * {@link #parse} with an {@link IRegexLimitException}; {@link #matches} never throws one:
+ * <ul>
+ * <li>{@link IRegexLimitException.Limit#EXPANSION}: a pattern is compiled to an automaton of at most 200,000
+ * instructions, in which a bounded quantifier repeats its atom, so {@code a{0,1000000}} and
+ * {@code (a{1000}){1000}} exceed it. RFC 9485 allows an implementation to limit bounded quantifiers.</li>
+ * <li>{@link IRegexLimitException.Limit#NESTING}: groups nest at most 1,000 deep, and a pattern nesting deeper is
+ * refused at the {@code (} that passes the limit. Neither {@link #parse} nor {@link #matches} takes more of the
+ * thread's stack for a longer or deeper pattern.</li>
+ * <li>{@link IRegexLimitException.Limit#QUANTITY}: a quantifier's count is at most 2,147,483,647, which is
+ * 2^31 - 1.</li>
+ * </ul>
  * <p>An {@code IRegex} is immutable and safe to share between threads, provided its category source is: the
  * automaton is built by {@link #parse}, and every field is final.
  */
@@ -66,8 +71,9 @@ public final class IRegex {
      * Unicode data, {@link Character#getType(int)}. Two patterns parsed this way are equal when their text is.
      *
      * @throws IRegexConstraintException if {@code pattern} is longer than 1,024 code points
-     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or passes the expansion or the nesting
-     *         limit
+     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp
+     * @throws IRegexLimitException if {@code pattern} passes the expansion or the nesting limit, or a quantifier's
+     *         count passes its own
      * @throws NullPointerException if {@code pattern} is null
      */
     public static IRegex parse(String pattern) {
@@ -87,8 +93,9 @@ public final class IRegex {
      * function throws propagates from {@link #matches}.
      *
      * @throws IRegexConstraintException if {@code pattern} is longer than 1,024 code points
-     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or passes the expansion or the nesting
-     *         limit
+     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp
+     * @throws IRegexLimitException if {@code pattern} passes the expansion or the nesting limit, or a quantifier's
+     *         count passes its own
      * @throws NullPointerException if either argument is null
      */
     public static IRegex parse(String pattern, IntUnaryOperator generalCategory) {

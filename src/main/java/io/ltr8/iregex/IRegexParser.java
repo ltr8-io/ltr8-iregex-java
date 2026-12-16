@@ -47,18 +47,19 @@ public final class IRegexParser {
      * parsed under.
      *
      * @throws IRegexConstraintException if {@code pattern} is shorter or longer than this parser admits
-     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or passes the expansion or the nesting
-     *         limit
+     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp
+     * @throws IRegexLimitException if {@code pattern} passes the expansion or the nesting limit, or a quantifier's
+     *         count passes its own
      * @throws NullPointerException if {@code pattern} is null
      */
     public IRegex parse(String pattern) {
         Objects.requireNonNull(pattern, "pattern");
         if (CodePoints.isShorterThan(pattern, minLength)) {
-            throw new IRegexConstraintException(Constraint.MIN_LENGTH,
+            throw new IRegexConstraintException(Constraint.MIN_LENGTH, minLength,
                     "pattern is shorter than the minimum length of " + minLength + " in code points");
         }
         if (CodePoints.isLongerThan(pattern, maxLength)) {
-            throw new IRegexConstraintException(Constraint.MAX_LENGTH,
+            throw new IRegexConstraintException(Constraint.MAX_LENGTH, maxLength,
                     "pattern is longer than the maximum length of " + maxLength + " in code points");
         }
         return IRegex.compile(pattern, generalCategory);
@@ -66,7 +67,7 @@ public final class IRegexParser {
 
     /**
      * The options of an {@link IRegexParser}, each at its default until set: from {@link IRegex#parser()}. A length
-     * is the pattern's in code points, a lone surrogate one. A limit of n code points is answered from the pattern's
+     * is the pattern's in code points, a lone surrogate one. A bound of n code points is answered from the pattern's
      * length in UTF-16 units wherever that settles it, and otherwise from at most 2n of them.
      */
     public static final class Builder {
@@ -84,7 +85,7 @@ public final class IRegexParser {
             return this;
         }
 
-        /** The greatest length of a pattern: 1 to 8,192, and 1,024 by default. No value lifts the limit. */
+        /** The greatest length of a pattern: 1 to 8,192, and 1,024 by default. No value lifts the bound. */
         public Builder maxLength(int maxLength) {
             this.maxLength = maxLength;
             return this;

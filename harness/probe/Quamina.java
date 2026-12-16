@@ -209,7 +209,7 @@ public class Quamina {
             IRegex r;
             try {
                 r = IRegex.parse(p);
-            } catch (IRegexSyntaxException e) {
+            } catch (IRegexSyntaxException | IRegexLimitException e) {
                 if (s.valid()) {
                     bad++;
                     System.out.println("REFUSED " + at + ": " + e.getMessage());

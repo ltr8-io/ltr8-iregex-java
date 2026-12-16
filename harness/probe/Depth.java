@@ -32,6 +32,8 @@ public class Depth {
             return "refused " + e.description();
         } catch (IRegexConstraintException e) {
             return "refused " + e.description();
+        } catch (IRegexLimitException e) {
+            return "refused " + e.description();
         }
     }
 
@@ -42,7 +44,7 @@ public class Depth {
             String r;
             try { LONGEST.parse(gen.apply(mid)).matches("a"); r = "ok"; }
             catch (StackOverflowError e) { r = "soe"; }
-            catch (IRegexSyntaxException | IRegexConstraintException e) { r = "ok"; }
+            catch (IRegexSyntaxException | IRegexConstraintException | IRegexLimitException e) { r = "ok"; }
             if (r.equals("ok")) lo = mid; else hi = mid - 1;
         }
         return lo;

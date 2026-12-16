@@ -15,6 +15,7 @@
  */
 package io.ltr8.iregex;
 
+import io.ltr8.iregex.IRegexLimitException.Limit;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -75,6 +76,17 @@ class ConformanceSuiteTest {
             entry("quamina", 997),
             entry("quantifiers", 92),
             entry("refusals", 485));
+
+    // The suite's README, The limits: a case refused with one of these descriptions is refused for that limit, at its
+    // bound, and a port maps the list onto its own kind of refusal.
+    private static final Map<String, Limit> LIMITS = Map.of(
+            "pattern expands to too many states to compile", Limit.EXPANSION,
+            "groups are nested too deeply", Limit.NESTING,
+            "quantifier is too large", Limit.QUANTITY);
+    private static final Map<Limit, Integer> BOUNDS = Map.of(
+            Limit.EXPANSION, 200_000,
+            Limit.NESTING, 1_000,
+            Limit.QUANTITY, Integer.MAX_VALUE);
 
     private static final Pattern COMMIT = Pattern.compile("[0-9a-f]{40}");
     private static final Pattern NAME = Pattern.compile("[a-z0-9-]+(\\.[a-z0-9-]+)*");
@@ -276,14 +288,17 @@ class ConformanceSuiteTest {
         List<Case> suite = suiteFiles(casesDirectory()).stream()
                 .flatMap(path -> read(path, new HashMap<>()).cases().stream()).toList();
         Case accepted = first(suite, c -> c.refused() == null && !c.matches().isEmpty() && !c.rejects().isEmpty());
-        Case refused = first(suite, c -> c.refused() != null && c.refused().position() != null);
+        Case refused = first(suite, c -> c.refused() != null && c.refused().position() != null
+                && !LIMITS.containsKey(c.refused().description()));
+        Case limited = first(suite, c -> c.refused() != null && LIMITS.containsKey(c.refused().description()));
         Case declined = first(suite, c -> c.refused() != null && c.refused().constraint() != null);
         Case noParser = first(suite, c -> c.refused() != null && c.refused().ofTheOptions());
-        for (Case c : List.of(accepted, refused, declined, noParser)) {
+        for (Case c : List.of(accepted, refused, limited, declined, noParser)) {
             assertEquals(new Judged(1, 1, List.of()), judgeAll(List.of(c)), c.id());
         }
         Refusal r = refused.refused();
         Refusal d = declined.refused();
+        Refusal l = limited.refused();
         String other = d.constraint().equals("MIN_LENGTH") ? "MAX_LENGTH" : "MIN_LENGTH";
         Map<String, Case> planted = Map.ofEntries(
                 entry("a match said to be a reject", accepting(accepted,
@@ -300,6 +315,11 @@ class ConformanceSuiteTest {
                 entry("a message one off", refusing(refused,
                         new Refusal(false, null, r.description(), r.position(), r.message() + "."))),
                 entry("a refusal said to be for its length", refusing(refused, d)),
+                entry("a limit said to be accepted", accepting(limited, List.of(), List.of())),
+                entry("a limit's position one off", refusing(limited,
+                        new Refusal(false, null, l.description(), l.position().add(BigInteger.ONE), l.message()))),
+                entry("a limit said to be of the syntax", refusing(limited, r)),
+                entry("a refusal of the syntax said to be a limit", refusing(refused, l)),
                 entry("a refusal for its length said to be accepted", accepting(declined, List.of(), List.of())),
                 entry("a constraint of the other option", refusing(declined,
                         new Refusal(false, other, d.description(), null, d.message()))),
@@ -383,16 +403,27 @@ class ConformanceSuiteTest {
             if (expected == null || expected.position() == null) {
                 return List.of("refused as no I-Regexp, and the case does not: " + show(e.getMessage()));
             }
+            if (LIMITS.containsKey(expected.description())) {
+                return List.of("refused as no I-Regexp, and the case refuses it for the limit "
+                        + LIMITS.get(expected.description()) + ": " + show(e.getMessage()));
+            }
+            return positioned(e.description(), e.position(), e.getMessage(), expected);
+        } catch (IRegexLimitException e) {
+            if (expected == null || expected.position() == null) {
+                return List.of("refused for a limit, and the case does not: " + show(e.getMessage()));
+            }
+            Limit limit = LIMITS.get(expected.description());
+            if (limit == null) {
+                return List.of("refused for a limit, and the case refuses it as no I-Regexp: " + show(e.getMessage()));
+            }
             List<String> differences = new ArrayList<>();
-            if (!e.description().equals(expected.description())) {
-                differences.add("description " + show(e.description()) + ", expected " + show(expected.description()));
+            if (e.limit() != limit) {
+                differences.add("limit " + e.limit() + ", expected " + limit);
             }
-            if (!BigInteger.valueOf(e.position()).equals(expected.position())) {
-                differences.add("position " + e.position() + ", expected " + expected.position());
+            if (e.bound() != BOUNDS.get(limit)) {
+                differences.add("bound " + e.bound() + ", expected " + BOUNDS.get(limit));
             }
-            if (!e.getMessage().equals(expected.message())) {
-                differences.add("message " + show(e.getMessage()) + ", expected " + show(expected.message()));
-            }
+            differences.addAll(positioned(e.description(), e.position(), e.getMessage(), expected));
             return differences;
         } catch (RuntimeException | StackOverflowError e) {
             return List.of("parsing raised " + e);
@@ -403,6 +434,20 @@ class ConformanceSuiteTest {
         List<String> differences = new ArrayList<>();
         verdicts(regex, c.matches(), true, "matches", differences);
         verdicts(regex, c.rejects(), false, "rejects", differences);
+        return differences;
+    }
+
+    private static List<String> positioned(String description, int position, String message, Refusal expected) {
+        List<String> differences = new ArrayList<>();
+        if (!description.equals(expected.description())) {
+            differences.add("description " + show(description) + ", expected " + show(expected.description()));
+        }
+        if (!BigInteger.valueOf(position).equals(expected.position())) {
+            differences.add("position " + position + ", expected " + expected.position());
+        }
+        if (!message.equals(expected.message())) {
+            differences.add("message " + show(message) + ", expected " + show(expected.message()));
+        }
         return differences;
     }
 

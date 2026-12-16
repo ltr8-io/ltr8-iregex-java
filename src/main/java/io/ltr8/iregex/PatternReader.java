@@ -15,6 +15,7 @@
  */
 package io.ltr8.iregex;
 
+import io.ltr8.iregex.IRegexLimitException.Limit;
 import io.ltr8.iregex.RegexNode.Alternation;
 import io.ltr8.iregex.RegexNode.AnyChar;
 import io.ltr8.iregex.RegexNode.CategoryEscape;
@@ -38,7 +39,8 @@ import java.util.OptionalInt;
  * Code-point addressed (surrogate pairs are single atoms), so supplementary-plane characters parse. The
  * grammar itself is the subset gate: anything the productions don't admit -- {@code \d}/{@code \w}/{@code
  * \s}, character-class subtraction, capture/back-references, lookaround, Unicode blocks, non-greedy
- * quantifiers -- is a {@link IRegexSyntaxException}, no separate rejection pass needed. Each refusal is
+ * quantifiers -- is a {@link IRegexSyntaxException}, no separate rejection pass needed, and the nesting and a
+ * quantifier's count past their limits are an {@link IRegexLimitException}. Each refusal is
  * reported at the first code point of the construct refused, which is why a production records where it starts
  * before it advances. A description names the kind of fault and no character of the pattern: a refusal holds nothing
  * of the input.
@@ -84,7 +86,7 @@ final class PatternReader {
                 level.add(piece(group));
             } else if (c == '(') {
                 if (open.size() == MAX_NESTING) {
-                    throw error("groups are nested too deeply");
+                    throw new IRegexLimitException(Limit.NESTING, pos);
                 }
                 open.push(level);
                 level = new Level(pos);
@@ -328,7 +330,7 @@ final class PatternReader {
         while (!atEnd() && isDigit(current())) {
             value = value * 10 + (current() - '0');
             if (value > Integer.MAX_VALUE) {
-                throw error("quantifier is too large", start);
+                throw new IRegexLimitException(Limit.QUANTITY, start);
             }
             advance();
         }

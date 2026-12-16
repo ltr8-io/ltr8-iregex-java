@@ -43,32 +43,46 @@ sku.matches("ABC-1234 ");      // false: the whole string must match
 sku.matches("ref ABC-1234");   // false
 ```
 
-A pattern outside I-Regexp is refused when it is parsed:
+A pattern is refused when it is parsed, with an `IRegexParserException` of one of three kinds, each asking for a
+different remedy. A caller catches the base and switches over it with no `default`, so that the compiler holds the
+switch to every kind:
 
 ```java
 try {
     IRegex.parse("\\d{4}");
-} catch (IRegexSyntaxException e) {
-    e.position();      // 0
-    e.description();   // '\d' is not a valid I-Regexp escape
-    e.getMessage();    // '\d' is not a valid I-Regexp escape (at position 0 in "\d{4}")
+} catch (IRegexParserException e) {
+    String why = switch (e) {
+        // No I-Regexp: the text must change.
+        case IRegexSyntaxException s -> s.description() + " at " + s.position();     // invalid I-Regexp escape at 0
+        // Longer or shorter than a parser's option: move the option.
+        case IRegexConstraintException c -> c.constraint() + " of " + c.bound();      // MAX_LENGTH of 1024
+        // Past a limit no option moves: another reader is needed.
+        case IRegexLimitException l -> l.limit() + " of " + l.bound() + " at " + l.position(); // EXPANSION of 200000 at 1
+    };
 }
 ```
+
+Every refusal is an `IllegalArgumentException` too, for a caller that tells none of them apart.
 
 ## The public types
 
 | Task                                  | Type and member                                                       |
 |---------------------------------------|-----------------------------------------------------------------------|
-| Parse a pattern                       | `IRegex.parse(String)`, throwing `IRegexSyntaxException`              |
+| Parse a pattern                       | `IRegex.parse(String)`, throwing an `IRegexParserException`           |
 | Parse, judging `\p{..}` by your data  | `IRegex.parse(String, IntUnaryOperator)`                              |
 | Parse with options                    | `IRegex.parser()`, its options, `build()`, then `IRegexParser.parse(String)` |
 | Test a whole string                   | `IRegex.matches(CharSequence)`                                        |
 | Get the source back                   | `IRegex.pattern()`, and `toString()`                                  |
 | Where and why a pattern was refused   | `IRegexSyntaxException.position()`, `description()`, `getMessage()`   |
-| Why a pattern's length was refused    | `IRegexConstraintException.constraint()`, `description()`, `getMessage()` |
+| Why a pattern's length was refused    | `IRegexConstraintException.constraint()`, `bound()`, `description()`, `getMessage()` |
+| Which limit a pattern passed, and where | `IRegexLimitException.limit()`, `bound()`, `position()`, `description()`, `getMessage()` |
+| Any refusal                           | `IRegexParserException`, sealed: the three above                       |
 
-Those types, with `IRegexParser.Builder` and the enum `IRegexConstraintException.Constraint`, are the only public ones.
-A minor version may add a constraint; a caller that matches every constraint keeps a default arm.
+Those types, with `IRegexParser.Builder` and the enums `IRegexConstraintException.Constraint` and
+`IRegexLimitException.Limit`, are the only public ones. A minor version may add a constraint or a limit; a caller that
+matches every constraint or every limit keeps a default arm. A new kind of refusal, a fourth class the base permits, is
+a change a caller sees too: it breaks a switch over the base with no `default`. Refusals are not meant to be
+serialized; no serialized form is kept between versions.
 Two `IRegex` are equal when their patterns are equal and they judge categories by the same source, whatever options each
 was parsed with, so a parsed pattern serves as a cache key; every pattern parsed without a source shares one.
 
@@ -78,8 +92,8 @@ was parsed with, so a parsed pattern serves as a cache key; every pattern parsed
 |----------------|---------------------------:|------------:|
 | A pattern      |                      1,024 |       8,192 |
 
-The limit is this library's, and not RFC 9485's, which gives a pattern no greatest length. It protects a program that
-takes patterns from elsewhere and sets no limit of its own. A length is the pattern's in code points, whatever the
+The bound is this library's, and not RFC 9485's, which gives a pattern no greatest length. It protects a program that
+takes patterns from elsewhere and sets no bound of its own. A length is the pattern's in code points, whatever the
 language of the port, so that every port refuses the same patterns: every character is one, however many UTF-16 units
 or bytes of UTF-8 it takes, and a lone surrogate is one. A caller who needs longer patterns makes a parser that admits
 them, once, and parses any number with it:
@@ -92,24 +106,39 @@ IRegex skus = parser.parse(longPattern);      // up to 4,096 code points
 - `maxLength` is from 1 to 8,192, and `minLength`, 0 by default, from 0 to the `maxLength`. `build()` throws
   `IllegalArgumentException` for any other. `generalCategory` is the [source of categories](#supplying-the-categories).
 - **A pattern of a refused length is not malformed**, so its refusal is another exception. `IRegexConstraintException`
-  names the option that refused it, `MIN_LENGTH` or `MAX_LENGTH`, and has no position. It extends
-  `IllegalArgumentException`, and neither it nor `IRegexSyntaxException` extends the other:
+  names the option that refused it, `MIN_LENGTH` or `MAX_LENGTH`, gives the bound it was held to, and has no position.
+  It and `IRegexSyntaxException` both extend `IRegexParserException`, and neither extends the other:
 
   ```java
   try {
       IRegex.parse("a".repeat(1_025));
   } catch (IRegexConstraintException e) {
       e.constraint();    // MAX_LENGTH
+      e.bound();         // 1024
       e.description();   // pattern is longer than the maximum length of 1024 in code points
   }
   ```
-- **The length is judged first**, and then the grammar and the two fixed limits: on
-  [how far a pattern expands and how deeply it nests](#rules-a-newcomer-meets). No option raises those.
+- **The length is judged first**, and then the grammar and [the limits](#the-limits). No option raises those.
 - **Judging the length reads little of the pattern.** A pattern of at most n UTF-16 units holds at most n code points,
-  and one of more than 2n at least n + 1, so a limit of n code points is answered from the pattern's length alone for
+  and one of more than 2n at least n + 1, so a bound of n code points is answered from the pattern's length alone for
   either. Only a pattern between is counted, by `String.codePointCount`, which reads at most 2n units.
-- **A pattern past 8,192 is not read by this library**, and no value lifts the limit. It takes a parser of one's own.
-- An input to `matches` has no limit.
+- **A pattern past 8,192 is not read by this library**, and no value lifts the bound. It takes a parser of one's own.
+- An input to `matches` has no greatest length.
+
+## The limits
+
+Three bounds no option moves are this library's limits. A pattern past one may be an I-Regexp, and another reader may
+read it; this one refuses it at `parse` with an `IRegexLimitException`, whose `limit()` names the limit and whose
+`bound()` gives its figure. Its `position()` is where the pattern passes it, and its message is its description and
+the position, as a syntax error's is.
+
+| `limit()`   | What it counts                                         | `bound()`     | `description()`                                 | `position()`                               |
+|-------------|--------------------------------------------------------|--------------:|-------------------------------------------------|--------------------------------------------|
+| `EXPANSION` | the instructions of the automaton the pattern expands to | 200,000     | `pattern expands to too many states to compile` | the construct whose expansion passes it     |
+| `NESTING`   | the groups open at once                                | 1,000         | `groups are nested too deeply`                  | the `(` that passes it                     |
+| `QUANTITY`  | a quantifier's count, either of its two                | 2,147,483,647 | `quantifier is too large`                       | the `{` of the quantifier                  |
+
+A quantifier whose bounds are out of order, `a{2,1}`, is a syntax error and no limit: no reader admits it.
 
 ## Conformance to RFC 9485
 
@@ -237,14 +266,14 @@ point and the answer.
 
 - **Parse once, match many.** `IRegex.parse` validates the pattern and compiles it to an automaton that every
   `matches` reuses. An `IRegex` is immutable and may be shared between threads.
-- **Errors are unchecked, and come only from `parse`.** `IRegexSyntaxException` extends `RuntimeException`, and
-  `matches` throws neither it nor `IRegexConstraintException`. `position()` is the index, counted in code points from
+- **Errors are unchecked, and come only from `parse`.** Every refusal is an `IRegexParserException`, an
+  `IllegalArgumentException`, and `matches` throws none of them. `position()` is the index, counted in code points from
   0, of the first code point of the construct refused: the `\` of an escape, the `[` of a class, the `(` of a group,
   the first character of a class range, the quantifier of a piece. A construct cut short by the end of the pattern is
   reported at its start. `description()` is the reason alone; `getMessage()` adds the position.
 - **A refusal holds nothing of the pattern, and is safe to log.** Its message states the kind of fault and the
-  position, or, for a pattern refused for its length, the limit; no description names a character of the pattern, and
-  neither exception has a cause or an accessor that returns the pattern. A caller that shows the pattern beside the
+  position, or, for a pattern refused for its length, the bound; no description names a character of the pattern, and
+  no refusal has a cause or an accessor that returns the pattern. A caller that shows the pattern beside the
   refusal quotes it itself, with ltr8-unicode-units' `io.ltr8.unicode.units.Quote`, which escapes what could break,
   forge, hide in or reorder a line of a log:
 
@@ -262,7 +291,8 @@ point and the answer.
   implementation to limit bounded quantifiers. A character, `.`, a class or a category escape is one instruction, so
   `a{199999}` is the longest run of one character, and `a{200000}`, `a{0,1000000}` and `(a{1000}){1000}` are
   refused ("pattern expands to too many states to compile") at the quantifier whose repetition crosses the limit.
-  The limit is fixed. A quantity above `Integer.MAX_VALUE` is refused too.
+  The limit is fixed, and a refusal for it an `IRegexLimitException` (see [The limits](#the-limits)). A quantity above
+  `Integer.MAX_VALUE` is refused too.
 - **A pattern that nests too deeply is refused at parse.** Groups nest at most 1,000 deep; a deeper pattern is
   refused ("groups are nested too deeply") at the `(` that passes the limit. The limit is fixed. Neither `parse` nor
   `matches` takes more of the thread's stack for a longer or more deeply nested pattern.

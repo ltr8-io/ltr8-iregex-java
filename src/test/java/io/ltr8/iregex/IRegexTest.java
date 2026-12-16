@@ -183,8 +183,8 @@ class IRegexTest {
             }
         }
         assertTrue(classes > 10, "found " + classes + " classes in " + dir);
-        assertEquals(Set.of("IRegex", "IRegexParser", "Builder", "IRegexSyntaxException", "IRegexConstraintException",
-                "Constraint"), exported);
+        assertEquals(Set.of("IRegex", "IRegexParser", "Builder", "IRegexParserException", "IRegexSyntaxException",
+                "IRegexConstraintException", "Constraint", "IRegexLimitException", "Limit"), exported);
 
         assertEquals(Set.of("parse(String)", "parse(String,IntUnaryOperator)", "parser()", "matches(CharSequence)",
                 "pattern()", "toString()", "equals(Object)", "hashCode()"), publicMembers(IRegex.class));
@@ -194,8 +194,16 @@ class IRegexTest {
         assertEquals(Set.of("minLength(int)", "maxLength(int)", "generalCategory(IntUnaryOperator)", "build()"),
                 publicMembers(IRegexParser.Builder.class));
         // No position: no character of a pattern refused for its length is at fault.
-        assertEquals(Set.of("constraint()", "description()"),
+        assertEquals(Set.of("constraint()", "bound()", "description()"),
                 publicMembers(IRegexConstraintException.class));
+        assertEquals(Set.of("limit()", "bound()", "description()", "position()"),
+                publicMembers(IRegexLimitException.class));
+        assertEquals(Set.of(), publicMembers(IRegexParserException.class));
+        assertTrue(IRegexParserException.class.isSealed());
+        assertTrue(Modifier.isAbstract(IRegexParserException.class.getModifiers()));
+        assertEquals(IllegalArgumentException.class, IRegexParserException.class.getSuperclass());
+        assertEquals(Set.of(IRegexSyntaxException.class, IRegexConstraintException.class, IRegexLimitException.class),
+                Set.of(IRegexParserException.class.getPermittedSubclasses()));
     }
 
     @Test

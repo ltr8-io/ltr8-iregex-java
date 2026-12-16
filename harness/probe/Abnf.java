@@ -166,9 +166,9 @@ public class Abnf {
     static String lib(String p) {
         try { IRegex.parse(p); return "accept"; }
         catch (IRegexSyntaxException e) {
-            String d = e.description();
-            if (d.contains("out of order") || d.contains("too many states") || d.contains("too large")) return "semantic";
-            return "refuse";
+            return e.description().contains("out of order") ? "semantic" : "refuse";
+        } catch (IRegexLimitException e) {
+            return "semantic";
         } catch (Throwable t) { return "THREW " + t; }
     }
 

@@ -54,7 +54,8 @@
  * <p><b>A pattern that expands too far is refused.</b> A bounded quantifier such as {@code a{2,4}} repeats its atom
  * when compiled, so {@code a{0,1000000}} or the nested {@code (a{1000}){1000}} would compile to an enormous
  * automaton. The RFC allows an implementation to limit such quantifiers, and {@link io.ltr8.iregex.IRegex#parse}
- * refuses a pattern whose compiled form passes a fixed size, and one whose groups nest more than a fixed depth.
+ * refuses with {@link io.ltr8.iregex.IRegexLimitException} a pattern whose compiled form passes a fixed size, one
+ * whose groups nest more than a fixed depth, and one with a quantifier's count past 2^31 - 1.
  *
  * <h3>The Unicode version is the caller's choice</h3>
  *

@@ -63,7 +63,7 @@ class RefusalHoldsNothingOfThePatternTest {
         Set<Constraint> constraints = EnumSet.noneOf(Constraint.class);
         int refusals = 0;
         for (String pattern : REFUSED) {
-            for (RuntimeException refused : refusals(pattern)) {
+            for (IRegexParserException refused : refusals(pattern)) {
                 assertNull(refused.getCause(), refused::getMessage);
                 assertEquals(0, refused.getSuppressed().length, refused::getMessage);
                 String message = refused.getMessage();
@@ -85,7 +85,10 @@ class RefusalHoldsNothingOfThePatternTest {
                         assertEquals(constraint.description(), message);
                         constraints.add(constraint.constraint());
                     }
-                    default -> throw new AssertionError(refused);
+                    case IRegexLimitException limit -> {
+                        assertEquals(limit.description() + " (at position " + limit.position() + ")", message);
+                        descriptions.add(limit.description());
+                    }
                 }
                 refusals++;
             }
@@ -118,10 +121,10 @@ class RefusalHoldsNothingOfThePatternTest {
      * {@code pattern} refused by every path that refuses it: each public parse, a parser of the greatest length and one
      * of a least length past it, and the compile beneath them, which judges no length.
      */
-    private static List<RuntimeException> refusals(String pattern) {
+    private static List<IRegexParserException> refusals(String pattern) {
         IRegexParser longest = IRegex.parser().maxLength(8_192).build();
         IRegexParser fewest = IRegex.parser().minLength(8_192).maxLength(8_192).build();
-        List<RuntimeException> refused = new ArrayList<>();
+        List<IRegexParserException> refused = new ArrayList<>();
         for (Executable parse : List.<Executable>of(
                 () -> IRegex.parse(pattern),
                 () -> IRegex.parse(pattern, Character::getType),
@@ -131,7 +134,7 @@ class RefusalHoldsNothingOfThePatternTest {
                 () -> IRegex.compile(pattern, Character::getType))) {
             try {
                 parse.execute();
-            } catch (IRegexSyntaxException | IRegexConstraintException e) {
+            } catch (IRegexParserException e) {
                 refused.add(e);
             } catch (Throwable e) {
                 throw new AssertionError(e);

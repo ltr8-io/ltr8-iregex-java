@@ -176,7 +176,7 @@ Gradle's own plugins take part; the upload is `curl`.
 - **A comment says why, never what.** The code says what it does and a test's name says what must hold. A comment
   earns its place with the invariant a reader would break or the reason the obvious alternative is wrong. Present
   tense, current contract: no dates, no "used to", no "no longer". An edit deletes the comments it makes untrue.
-- Public API (`IRegex`, `IRegexParser` and the two exceptions) is the one place a comment says what: what a caller may
+- Public API (`IRegex`, `IRegexParser` and the refusals) is the one place a comment says what: what a caller may
   pass and what comes back. Javadoc and the README describe RFC 9485 in words that read without the RFC, with no
   section numbers.
 - A behaviour is pinned by a test that asserts results exactly, and a fix's test is shown to fail without the fix.
@@ -204,17 +204,23 @@ Each is easy to break silently; the test that holds it is named.
 - The module requires `java.base` and `io.ltr8.unicode.units` alone, neither transitively, since no type of the
   units library is in the surface (`IRegexTest.theModuleExportsTheOnePackageAndRequiresTheBaseAndUnicodeUnitsAlone`).
 - The syntax tree (`RegexNode`, `RegexCategory`) is not exported; `IRegex`, `IRegexParser` with its `Builder`,
-  `IRegexSyntaxException` and `IRegexConstraintException` with its `Constraint` are the only public types, with exactly
-  the public members `IRegexTest.onlyIRegexItsParserAndItsExceptionsArePublic` lists.
+  `IRegexParserException`, `IRegexSyntaxException`, `IRegexConstraintException` with its `Constraint` and
+  `IRegexLimitException` with its `Limit` are the only public types, with exactly the public members
+  `IRegexTest.onlyIRegexItsParserAndItsExceptionsArePublic` lists.
 - Every public parse judges the pattern's length first, in `IRegexParser.parse`, in code points, a lone surrogate
-  one: 1,024 by default and 8,192 at most, as every limit of the library's own counts (`PatternLengthTest`, and the
-  conformance suite's `lengths` family). ltr8-unicode-units' `CodePoints.isShorterThan` and `isLongerThan` are the two
-  checks, each a yes or a no, answered from the length in UTF-16 units where it settles them, and otherwise from at
-  most 2n units for a limit of n. `IRegex.compile` judges no length: `IRegexParser` calls it, and so does a test that
+  one: 1,024 by default and 8,192 at most, as every bound of the ltr8 libraries' own counts (`PatternLengthTest`, and
+  the conformance suite's `lengths` family). ltr8-unicode-units' `CodePoints.isShorterThan` and `isLongerThan` are the
+  two checks, each a yes or a no, answered from the length in UTF-16 units where it settles them, and otherwise from at
+  most 2n units for a bound of n. `IRegex.compile` judges no length: `IRegexParser` calls it, and so does a test that
   needs a pattern longer than any parser admits.
-- `IRegexConstraintException` has no position, and neither it nor `IRegexSyntaxException` extends the other
-  (`IRegexTest`, `PatternLengthTest`).
-- `parse` judges the expansion limit and compiles; `matches` throws neither of the parse's exceptions. `NfaProgram.size`
+- `IRegexConstraintException` has no position. The three kinds of refusal extend the sealed `IRegexParserException`,
+  which permits them alone, and none extends another (`IRegexTest`, `PatternLengthTest`). A switch over the base with no
+  `default` compiles (`LimitRefusalTest`), so a fourth kind is a change a caller sees.
+- The expansion, the nesting and a quantifier's count are limits, refused as `IRegexLimitException` with the bound
+  each `Limit` holds, and never as syntax; a quantifier's bounds out of order are syntax. The conformance suite states
+  them as syntax refusals by description, and `ConformanceSuiteTest.LIMITS` maps its README's `## The limits` onto the
+  kind (`LimitRefusalTest`).
+- `parse` judges the expansion limit and compiles; `matches` throws none of the parse's refusals. `NfaProgram.size`
   and its builder count alike, which `compile` checks on every pattern (`ExpansionLimitTest`).
 - The builder walks each node once and makes a later copy of an atom by moving the first copy's instructions, never
   by walking it again, and skips the copies of an atom that emits nothing: compiling costs the tree and the
@@ -227,11 +233,12 @@ Each is easy to break silently; the test that holds it is named.
   at most one question to the category source, never a pass over the members (`CodePointSetTest`).
 - A refusal holds nothing of the pattern, so that it is safe to log (ltr8-io/ltr8-io-standards#64): no message,
   description, accessor or cause holds a character of it or a value made from it, such as a quantifier's bounds or a
-  category's name. A description names the kind of fault; the message adds the position, or a constraint's the limit
+  category's name. A description names the kind of fault; the message adds the position, or a constraint's the bound
   passed (`RefusalHoldsNothingOfThePatternTest`). A caller who shows the pattern quotes it with
   `io.ltr8.unicode.units.Quote` itself.
-- `IRegexSyntaxException.position()` is the code-point index of the first code point of the construct refused, a
-  construct cut short by the end included (`RefusalPositionTest`).
+- `IRegexSyntaxException.position()` and `IRegexLimitException.position()` are the code-point index of the first code
+  point of the construct refused, a construct cut short by the end included (`RefusalPositionTest`,
+  `LimitRefusalTest`).
 - An input holding a lone surrogate matches no pattern, and the category source is never asked about one
   (`LoneSurrogateTest`).
 - `NfaProgram`'s thread lists and closure stack are fixed at the program's size, which bounds them only while an
