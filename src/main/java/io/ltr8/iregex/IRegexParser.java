@@ -67,7 +67,7 @@ public final class IRegexParser {
 
     /**
      * The options of an {@link IRegexParser}, each at its default until set: from {@link IRegex#parser()}. A length
-     * is the pattern's in code points, a lone surrogate one. A limit of n code points is answered from the pattern's
+     * is the pattern's in code points, a lone surrogate one. A bound of n code points is answered from the pattern's
      * length in UTF-16 units wherever that settles it, and otherwise from at most 2n of them.
      */
     public static final class Builder {
