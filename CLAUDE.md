@@ -29,8 +29,13 @@ every port shares: the issues, the conformance suite (`conformance/`), each publ
   Issues are off in this repository, and third parties cannot open pull requests here: a change is made across
   every port at once. A change of prose alone, the README, this file or a comment, goes through a pull request like
   any other, needs no issue at the hub, and does not move the project version.
-- **The version is the project's**, in lockstep: the same number means the same behaviour in every port, and a
-  release here is part of a release of every port, on the owner's word.
+- **The ports agree on `MAJOR.MINOR`, and the patch is this port's own** (ltr8-io/ltr8-io-standards#70). Every port at
+  `X.Y` behaves as the conformance suite at `X.Y` says, which is the hub at the tag `vX.Y.0`, but for the deliberate
+  differences `docs/differences.md` lists. A minor or major version changes what a caller sees, and its release here
+  is part of a release of every port together, on the owner's word. A patch fixes this port alone: a defect against
+  the suite, the cost, the build, or packaging that Java alone needs and that breaks no dependent. It changes no
+  verdict the suite asks for, moves no other port's number, and is released here alone, on the owner's word for it. A
+  prerelease, `-SNAPSHOT`, is this port's own and claims no alignment.
 
 The library was developed as the module `ltr8-regex` of the TSON Java implementation, and was the project's first
 port: the others were first written beside it. A commit imported from TSON carries an `Imported-from:` trailer naming
@@ -144,9 +149,11 @@ The checks before a pull request is opened:
 ## Releasing
 
 A release goes to Maven Central as one signed archive, and once published it is permanent: a release waits for the
-owner's word for that version, its tag and its publishing alike, and publishing is the owner's own act. The version
-released is the project's, set at the hub, and every port releases it together, by the rules of the hub's
-`docs/releasing.md`; a prerelease is this port's own. Only Gradle's own plugins take part; the upload is `curl`.
+owner's word for that version, its tag and its publishing alike, and publishing is the owner's own act. A minor or
+major version is the project's, set at the hub, and every port releases it together, by the rules of the hub's
+`docs/releasing.md`, a port with nothing to change included. A patch is this port's own: it is released here alone, by
+the same steps, and moves no other port's number. A prerelease is this port's own too, and claims no alignment. Only
+Gradle's own plugins take part; the upload is `curl`.
 
 1. A pull request, by Shipping a change, sets `version` in `build.gradle.kts` to the release and heads the
    `Unreleased` section of `CHANGELOG.md` with that version and the day, and on the owner's word its merge commit is

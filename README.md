@@ -298,10 +298,12 @@ commit, and otherwise from GitHub. Without it the tests fail, saying to run the 
 ## Issues and contributions
 
 This library is the Java port of the ltr8-iregex project, whose hub is
-[ltr8-io/ltr8-iregex](https://github.com/ltr8-io/ltr8-iregex). Every port refuses and matches alike, as RFC 9485 and
-the project's conformance suite say, and no port is the reference for another. The same version number means the same
-behaviour in each. The hub keeps the project's conformance suite, cases of patterns, inputs and verdicts that every
-port must answer as stated, and this library passes every case of it at the hub commit its file `SUITE_PIN` names. The
+[ltr8-io/ltr8-iregex](https://github.com/ltr8-io/ltr8-iregex). Every port refuses and matches alike, as RFC 9485 and the
+project's conformance suite say, and no port is the reference for another. The ports agree on a version's `MAJOR.MINOR`,
+which means the same behaviour in each, and the patch is each port's own: a fix to that port alone, which changes no
+verdict the suite asks for and moves no other port's number. The hub keeps the project's conformance suite, cases of
+patterns, inputs and verdicts that every port must answer as stated, and this library passes every case of it at the hub
+commit its file `SUITE_PIN` names. The suite at version `MAJOR.MINOR` is the hub at the tag `vMAJOR.MINOR.0`. The
 project's documentation is published at https://ltr8.io.
 
 A problem with this library is reported at the hub's [issues](https://github.com/ltr8-io/ltr8-iregex/issues). Pull
