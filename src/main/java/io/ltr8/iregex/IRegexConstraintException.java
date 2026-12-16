@@ -38,9 +38,9 @@ public final class IRegexConstraintException extends IRegexParserException {
     }
 
     private final Constraint constraint;
-    private final int bound;
+    private final long bound;
 
-    IRegexConstraintException(Constraint constraint, int bound, String description) {
+    IRegexConstraintException(Constraint constraint, long bound, String description) {
         super(description);
         this.constraint = constraint;
         this.bound = bound;
@@ -55,7 +55,7 @@ public final class IRegexConstraintException extends IRegexParserException {
      * The figure the pattern was held to, in code points: the parser's least length for {@code MIN_LENGTH}, its
      * greatest for {@code MAX_LENGTH}. Every constraint of this version has one; one with none would answer -1.
      */
-    public int bound() {
+    public long bound() {
         return bound;
     }
 

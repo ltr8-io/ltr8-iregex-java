@@ -44,9 +44,9 @@ public final class IRegexLimitException extends IRegexParserException {
         QUANTITY("quantifier is too large", Integer.MAX_VALUE);
 
         private final String description;
-        private final int bound;
+        private final long bound;
 
-        Limit(String description, int bound) {
+        Limit(String description, long bound) {
             this.description = description;
             this.bound = bound;
         }
@@ -67,7 +67,7 @@ public final class IRegexLimitException extends IRegexParserException {
     }
 
     /** The figure the pattern passed, as {@link Limit} gives each: 200,000, 1,000 or 2,147,483,647. */
-    public int bound() {
+    public long bound() {
         return limit.bound;
     }
 

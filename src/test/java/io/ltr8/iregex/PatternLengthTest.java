@@ -49,7 +49,7 @@ class PatternLengthTest {
         assertThrows(IllegalArgumentException.class, () -> IRegex.parser().maxLength(8_193).build());
     }
 
-    private static void assertRefused(String description, int bound, String pattern, IRegexParser parser) {
+    private static void assertRefused(String description, long bound, String pattern, IRegexParser parser) {
         IRegexConstraintException e = assertThrows(IRegexConstraintException.class, () -> parser.parse(pattern));
         assertEquals(Constraint.MAX_LENGTH, e.constraint());
         assertEquals(bound, e.bound());

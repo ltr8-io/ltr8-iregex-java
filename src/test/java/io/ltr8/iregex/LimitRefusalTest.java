@@ -39,15 +39,15 @@ class LimitRefusalTest {
     /** A pattern past each limit within the default length, so that every entry point reaches the limit. */
     static Stream<Arguments> pastEachLimit() {
         return Stream.of(
-                arguments("a{200000}", Limit.EXPANSION, 200_000, "pattern expands to too many states to compile", 1),
-                arguments("x" + "(".repeat(1_001), Limit.NESTING, 1_000, "groups are nested too deeply", 1_001),
-                arguments("a{2147483648}", Limit.QUANTITY, 2_147_483_647, "quantifier is too large", 1),
-                arguments("a{0,2147483648}", Limit.QUANTITY, 2_147_483_647, "quantifier is too large", 1));
+                arguments("a{200000}", Limit.EXPANSION, 200_000L, "pattern expands to too many states to compile", 1),
+                arguments("x" + "(".repeat(1_001), Limit.NESTING, 1_000L, "groups are nested too deeply", 1_001),
+                arguments("a{2147483648}", Limit.QUANTITY, 2_147_483_647L, "quantifier is too large", 1),
+                arguments("a{0,2147483648}", Limit.QUANTITY, 2_147_483_647L, "quantifier is too large", 1));
     }
 
     @ParameterizedTest
     @MethodSource("pastEachLimit")
-    void eachLimitIsItsOwnKindWithItsBoundThroughEveryEntryPoint(String pattern, Limit limit, int bound,
+    void eachLimitIsItsOwnKindWithItsBoundThroughEveryEntryPoint(String pattern, Limit limit, long bound,
             String description, int position) {
         IRegexParser longest = IRegex.parser().maxLength(8_192).build();
         for (Executable parse : List.<Executable>of(

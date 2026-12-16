@@ -198,6 +198,9 @@ class IRegexTest {
                 publicMembers(IRegexConstraintException.class));
         assertEquals(Set.of("limit()", "bound()", "description()", "position()"),
                 publicMembers(IRegexLimitException.class));
+        // A long, as every ltr8 library's bound is.
+        assertEquals(long.class, IRegexConstraintException.class.getMethod("bound").getReturnType());
+        assertEquals(long.class, IRegexLimitException.class.getMethod("bound").getReturnType());
         assertEquals(Set.of(), publicMembers(IRegexParserException.class));
         assertTrue(IRegexParserException.class.isSealed());
         assertTrue(Modifier.isAbstract(IRegexParserException.class.getModifiers()));

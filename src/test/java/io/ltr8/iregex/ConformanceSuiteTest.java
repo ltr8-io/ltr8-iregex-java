@@ -83,10 +83,10 @@ class ConformanceSuiteTest {
             "pattern expands to too many states to compile", Limit.EXPANSION,
             "groups are nested too deeply", Limit.NESTING,
             "quantifier is too large", Limit.QUANTITY);
-    private static final Map<Limit, Integer> BOUNDS = Map.of(
-            Limit.EXPANSION, 200_000,
-            Limit.NESTING, 1_000,
-            Limit.QUANTITY, Integer.MAX_VALUE);
+    private static final Map<Limit, Long> BOUNDS = Map.of(
+            Limit.EXPANSION, 200_000L,
+            Limit.NESTING, 1_000L,
+            Limit.QUANTITY, (long) Integer.MAX_VALUE);
 
     private static final Pattern COMMIT = Pattern.compile("[0-9a-f]{40}");
     private static final Pattern NAME = Pattern.compile("[a-z0-9-]+(\\.[a-z0-9-]+)*");

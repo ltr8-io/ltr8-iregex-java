@@ -48,11 +48,11 @@ What else changes:
   `IRegexConstraintException` and `IRegexLimitException` alone, so that a switch over it needs no `default`. A new kind
   of refusal is a change a caller sees: it breaks such a switch
   ([#38](https://github.com/ltr8-io/ltr8-iregex/issues/38)).
-- Added: `IRegexLimitException`, with `limit()`, of the enum `Limit`: `EXPANSION`, `NESTING` and `QUANTITY`; `bound()`,
-  the limit's figure, 200,000, 1,000 or 2,147,483,647; `position()` and `description()`
+- Added: `IRegexLimitException`, with `limit()`, of the enum `Limit`: `EXPANSION`, `NESTING` and `QUANTITY`;
+  `long bound()`, the limit's figure, 200,000, 1,000 or 2,147,483,647; `position()` and `description()`
   ([#38](https://github.com/ltr8-io/ltr8-iregex/issues/38)).
-- Added: `IRegexConstraintException.bound()`, the length in code points the pattern was held to: the parser's
-  `minLength` or `maxLength` ([#38](https://github.com/ltr8-io/ltr8-iregex/issues/38)).
+- Added: `IRegexConstraintException`'s `long bound()`, the length in code points the pattern was held to: the
+  parser's `minLength` or `maxLength` ([#38](https://github.com/ltr8-io/ltr8-iregex/issues/38)).
 - Added: `IRegex.parser()` makes an `IRegexParser` with a least and a greatest length of a pattern, `minLength` and
   `maxLength`, and a source of categories ([#18](https://github.com/ltr8-io/ltr8-iregex/issues/18)). A length counts
   code points, a lone surrogate one, as every bound of the ltr8 libraries' own does
