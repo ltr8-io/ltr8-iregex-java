@@ -17,7 +17,8 @@ package io.ltr8.iregex;
 
 /**
  * Thrown by {@link IRegex#parse} and {@link IRegexParser#parse} when a pattern is not an I-Regexp: outside the grammar
- * RFC 9485 defines, or a range or quantifier it admits whose bounds are out of order (see {@link IRegex}).
+ * RFC 9485 defines, or a class range or quantifier it admits whose bounds are out of order, such as {@code [z-a]} or
+ * {@code a{2,1}}.
  * {@link IRegex#matches} never throws it. A pattern refused for its length is an {@link IRegexConstraintException},
  * and one past a limit of this library's an {@link IRegexLimitException}.
  */

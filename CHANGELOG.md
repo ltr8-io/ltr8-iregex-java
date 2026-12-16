@@ -9,13 +9,19 @@ What breaks:
 - **Three refusals are limits, not syntax errors**: a pattern that expands past 200,000 instructions, nests groups
   more than 1,000 deep, or has a quantifier's count past 2^31 - 1 is refused with the new `IRegexLimitException`,
   which a `catch` of `IRegexSyntaxException` does not catch. No option moves a limit, and the pattern may be an
-  I-Regexp that another reader reads. Its `description()`, `position()` and message are those 1.0.0 gave:
-  `pattern expands to too many states to compile`, `groups are nested too deeply` and `quantifier is too large`. Bounds
-  out of order, `a{2,1}`, are syntax still ([#38](https://github.com/ltr8-io/ltr8-iregex/issues/38)).
+  I-Regexp that another reader reads. Its `description()` and `position()` are those 1.0.0 gave the syntax error:
+  `pattern expands to too many states to compile`, `groups are nested too deeply` and `quantifier is too large`. Its
+  message, as every refusal's in this version, is the description and the position and quotes nothing of the pattern:
+  `pattern expands to too many states to compile (at position 1)`, where 1.0.0 gave `... (at position 1 in
+  "a{200000}")`. Bounds out of order, `a{2,1}`, are syntax still
+  ([#38](https://github.com/ltr8-io/ltr8-iregex/issues/38)).
 - **`IRegexSyntaxException` is an `IllegalArgumentException`**, where 1.0.0 made it a `RuntimeException` alone: it and
   the other kinds extend the new sealed `IRegexParserException`. A `catch` of `IllegalArgumentException` now catches a
-  syntax error too, so one placed before a `catch` of `IRegexSyntaxException` takes its refusals
-  ([#38](https://github.com/ltr8-io/ltr8-iregex/issues/38)).
+  syntax error too. Two forms that compile against 1.0.0 no longer compile, and javac refuses each: a
+  `catch (IllegalArgumentException e)` placed before a `catch (IRegexSyntaxException e)` ("exception
+  IRegexSyntaxException has already been caught"), and the multi-catch `IRegexSyntaxException | IllegalArgumentException`
+  ("Alternatives in a multi-catch statement cannot be related by subclassing"). Drop the `IRegexSyntaxException`
+  alternative, or catch it first ([#38](https://github.com/ltr8-io/ltr8-iregex/issues/38)).
 - **A refusal serialized by 1.0.0 no longer deserializes.** Refusals are not meant to be serialized, and no serialized
   form is kept between versions ([#38](https://github.com/ltr8-io/ltr8-iregex/issues/38)).
 - **A pattern longer than 1,024 code points is refused**, and 1.0.0 reads it. A parser made with a higher bound

@@ -38,6 +38,9 @@ public class Hostile {
                     e.description() + " @" + e.position());
         } catch (IRegexConstraintException e) {
             System.out.printf("%s: refused in %d ms: %s%n", label, (System.nanoTime() - t) / 1_000_000, e.description());
+        } catch (IRegexLimitException e) {
+            System.out.printf("%s: refused in %d ms: %s%n", label, (System.nanoTime() - t) / 1_000_000,
+                    e.description() + " @" + e.position());
         } catch (Throwable e) {
             System.out.printf("%s: THREW %s after %d ms%n", label, e.getClass().getName(),
                     (System.nanoTime() - t) / 1_000_000);

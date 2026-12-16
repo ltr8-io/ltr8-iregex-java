@@ -103,7 +103,7 @@ public class Diffmatch {
         for (int t = 0; t < 200_000; t++) {
             String p = re(2);
             IRegex ir;
-            try { ir = IRegex.parse(p); } catch (IRegexSyntaxException e) { skipped++; continue; }
+            try { ir = IRegex.parse(p); } catch (IRegexSyntaxException | IRegexLimitException e) { skipped++; continue; }
             Pattern jp;
             try { jp = Pattern.compile(toJava(p)); } catch (PatternSyntaxException e) { skipped++; continue; }
             patterns++;
