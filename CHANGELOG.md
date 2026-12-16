@@ -11,7 +11,7 @@ What breaks:
   which a `catch` of `IRegexSyntaxException` does not catch. No option moves a limit, and the pattern may be an
   I-Regexp that another reader reads. Its `description()` and `position()` are those 1.0.0 gave the syntax error:
   `pattern expands to too many states to compile`, `groups are nested too deeply` and `quantifier is too large`. Its
-  message, as every refusal's in this version, is the description and the position and quotes nothing of the pattern:
+  message, as a syntax error's in this version, is the description and the position and quotes nothing of the pattern:
   `pattern expands to too many states to compile (at position 1)`, where 1.0.0 gave `... (at position 1 in
   "a{200000}")`. Bounds out of order, `a{2,1}`, are syntax still
   ([#38](https://github.com/ltr8-io/ltr8-iregex/issues/38)).
