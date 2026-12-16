@@ -17,16 +17,11 @@ package io.ltr8.iregex;
 
 /**
  * Thrown by {@link IRegex#parse} and {@link IRegexParser#parse} when a pattern is not an I-Regexp: outside the grammar
- * RFC 9485 defines, or within it and compiling to more than the expansion limit allows or nesting groups deeper than the
- * nesting limit (see {@link IRegex}). {@link IRegex#matches} never throws it, and a pattern refused for its length is an
- * {@link IRegexConstraintException}.
- *
- * <p>It holds nothing of the pattern, and has no cause, so it is safe to log whatever the pattern holds. A caller that
- * shows the pattern with the refusal quotes it itself, with {@code io.ltr8.unicode.units.Quote}.
+ * RFC 9485 defines, or a range or quantifier it admits whose bounds are out of order (see {@link IRegex}).
+ * {@link IRegex#matches} never throws it. A pattern refused for its length is an {@link IRegexConstraintException},
+ * and one past a limit of this library's an {@link IRegexLimitException}.
  */
-public final class IRegexSyntaxException extends RuntimeException {
-
-    private static final long serialVersionUID = 1L;
+public final class IRegexSyntaxException extends IRegexParserException {
 
     private final String description;
     private final int position;

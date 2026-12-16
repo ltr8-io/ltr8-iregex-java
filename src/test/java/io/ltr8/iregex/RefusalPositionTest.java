@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
- * Every refusal {@link PatternReader} makes, each reported at the code-point index of the first code point of the
+ * Every syntax refusal {@link PatternReader} makes, each reported at the code-point index of the first code point of the
  * construct refused, a construct cut short by the end of the pattern included.
  */
 class RefusalPositionTest {
@@ -74,15 +74,13 @@ class RefusalPositionTest {
                 arguments("a{,3}", "expected a decimal quantity", 1),
                 arguments("a{2,x}", "expected a decimal quantity", 1),
                 arguments("a{2,", "expected a decimal quantity", 1),
-                arguments("a{2147483648}", "quantifier is too large", 1),
                 arguments("a{2", "expected a closing brace", 1),
                 arguments("a{2,3", "expected a closing brace", 1),
                 arguments("(a", "expected a closing parenthesis", 0),
                 arguments("a(b(c)", "expected a closing parenthesis", 1),
                 arguments("((a)", "expected a closing parenthesis", 0),
                 // Counted in code points, so a supplementary character is one.
-                arguments("\uD83D\uDE00\\d", "invalid I-Regexp escape", 1),
-                arguments("a{200000}", "pattern expands to too many states to compile", 1));
+                arguments("\uD83D\uDE00\\d", "invalid I-Regexp escape", 1));
     }
 
     @ParameterizedTest

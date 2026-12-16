@@ -32,6 +32,8 @@ public class Depth {
             return "refused " + e.description();
         } catch (IRegexConstraintException e) {
             return "refused " + e.description();
+        } catch (IRegexLimitException e) {
+            return "refused " + e.description();
         }
     }
 

@@ -42,22 +42,38 @@ class PatternLengthTest {
         assertEquals(2_048, IRegex.parse(smile.repeat(1_024)).pattern().length());
         assertEquals(16_384, longest.parse(smile.repeat(8_192)).pattern().length());
 
-        assertRefused("pattern is longer than the maximum length of 1024 in code points", smile.repeat(1_024) + "a",
-                IRegex.parser().build());
-        assertRefused("pattern is longer than the maximum length of 8192 in code points", smile.repeat(8_192) + "a",
-                longest);
+        assertRefused("pattern is longer than the maximum length of 1024 in code points", 1_024,
+                smile.repeat(1_024) + "a", IRegex.parser().build());
+        assertRefused("pattern is longer than the maximum length of 8192 in code points", 8_192,
+                smile.repeat(8_192) + "a", longest);
         assertThrows(IllegalArgumentException.class, () -> IRegex.parser().maxLength(8_193).build());
     }
 
-    private static void assertRefused(String description, String pattern, IRegexParser parser) {
+    private static void assertRefused(String description, int bound, String pattern, IRegexParser parser) {
         IRegexConstraintException e = assertThrows(IRegexConstraintException.class, () -> parser.parse(pattern));
         assertEquals(Constraint.MAX_LENGTH, e.constraint());
+        assertEquals(bound, e.bound());
         assertEquals(description, e.description());
         assertEquals(description, e.getMessage());
     }
 
+    /** The figure a pattern was held to, through every entry point: the default bound, or the one the caller set. */
+    @Test
+    void aRefusedLengthCarriesTheBoundItWasHeldTo() {
+        String longer = "a".repeat(1_025);
+        assertEquals(1_024, assertThrows(IRegexConstraintException.class, () -> IRegex.parse(longer)).bound());
+        assertEquals(1_024, assertThrows(IRegexConstraintException.class,
+                () -> IRegex.parse(longer, Character::getType)).bound());
+        assertEquals(3, assertThrows(IRegexConstraintException.class,
+                () -> IRegex.parser().maxLength(3).build().parse("abcd")).bound());
+        IRegexConstraintException shorter = assertThrows(IRegexConstraintException.class,
+                () -> IRegex.parser().minLength(2).build().parse("a"));
+        assertEquals(Constraint.MIN_LENGTH, shorter.constraint());
+        assertEquals(2, shorter.bound());
+    }
+
     /**
-     * Every width of character counts one, a lone surrogate too, at each edge of a limit set low: a pattern of
+     * Every width of character counts one, a lone surrogate too, at each edge of a bound set low: a pattern of
      * {@code n} code points is admitted by a {@code maxLength} of {@code n} and a {@code minLength} of {@code n}, and
      * refused by one fewer and one more, whatever its UTF-16 units and bytes of UTF-8.
      */
@@ -87,9 +103,9 @@ class PatternLengthTest {
         }
     }
 
-    /** With a source of categories beside the pattern, the default limit is the same. */
+    /** With a source of categories beside the pattern, the default bound is the same. */
     @Test
-    void aParseWithASourceHasTheDefaultLimit() {
+    void aParseWithASourceHasTheDefaultBound() {
         IRegex.parse("a".repeat(1_024), Character::getType);
         assertThrows(IRegexConstraintException.class, () -> IRegex.parse("a".repeat(1_025), Character::getType));
     }
@@ -97,8 +113,8 @@ class PatternLengthTest {
     /** So that a caller tells a pattern the library declines from text that is no I-Regexp, by a catch of either. */
     @Test
     void aRefusalForALengthAndOneOfTheSyntaxAreSiblings() {
-        assertEquals(IllegalArgumentException.class, IRegexConstraintException.class.getSuperclass());
-        assertEquals(RuntimeException.class, IRegexSyntaxException.class.getSuperclass());
+        assertEquals(IRegexParserException.class, IRegexConstraintException.class.getSuperclass());
+        assertEquals(IRegexParserException.class, IRegexSyntaxException.class.getSuperclass());
     }
 
     @ParameterizedTest

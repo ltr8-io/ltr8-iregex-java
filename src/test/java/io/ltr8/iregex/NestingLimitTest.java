@@ -67,7 +67,7 @@ class NestingLimitTest {
     void oneLevelPastTheLimitIsRefusedAtTheGroupThatCrosses(String prefix) {
         int d = MAX_NESTING + 1;
         String pattern = prefix + "(".repeat(d) + "a" + ")".repeat(d);
-        IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class, () -> LONGEST.parse(pattern));
+        IRegexLimitException e = assertThrows(IRegexLimitException.class, () -> LONGEST.parse(pattern));
         assertEquals("groups are nested too deeply", e.description());
         assertEquals(prefix.length() + MAX_NESTING, e.position());
     }
@@ -83,7 +83,7 @@ class NestingLimitTest {
     @ValueSource(ints = {MAX_NESTING + 1, 100_000})
     void aDeeperNestIsRefusedOnASmallStack(int depth) {
         SmallStack.run(() -> {
-            IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class,
+            IRegexLimitException e = assertThrows(IRegexLimitException.class,
                     () -> IRegex.compile("(".repeat(depth) + "a" + ")".repeat(depth), Character::getType));
             assertEquals(MAX_NESTING, e.position());
         });

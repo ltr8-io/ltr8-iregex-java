@@ -15,6 +15,7 @@
  */
 package io.ltr8.iregex;
 
+import io.ltr8.iregex.IRegexLimitException.Limit;
 import io.ltr8.iregex.RegexNode.Alternation;
 import io.ltr8.iregex.RegexNode.AnyChar;
 import io.ltr8.iregex.RegexNode.CategoryEscape;
@@ -42,8 +43,8 @@ import java.util.function.IntUnaryOperator;
  * <p>Matching is <b>full-match</b> (the whole input must be consumed reaching an accepting state), the one
  * operation RFC 9485 defines. Code-point addressed throughout.
  * <p>A bounded quantifier is compiled by copying its atom, so a program's size is judged from the tree before it is
- * built ({@link Sizes}), and a pattern over {@link #MAX_INSTRUCTIONS} is refused as a syntax error at the construct
- * that crosses the limit. {@link Sizes} and {@link Builder} must count alike, which {@link #compile} checks.
+ * built ({@link Sizes}), and a pattern over {@link #MAX_INSTRUCTIONS} is refused as a limit at the construct that
+ * crosses it. {@link Sizes} and {@link Builder} must count alike, which {@link #compile} checks.
  */
 final class NfaProgram {
 
@@ -75,14 +76,13 @@ final class NfaProgram {
     }
 
     /**
-     * @throws IRegexSyntaxException if the program would exceed {@link #MAX_INSTRUCTIONS}, at the position
+     * @throws IRegexLimitException if the program would exceed {@link #MAX_INSTRUCTIONS}, at the position
      *         {@link Sizes#crossing} names
      */
     static NfaProgram compile(RegexNode tree, IntUnaryOperator generalCategory) {
         long size = Sizes.ofRoot().of(tree) + 1;
         if (size > MAX_INSTRUCTIONS) {
-            throw new IRegexSyntaxException("pattern expands to too many states to compile",
-                    Sizes.remembered().crossing(tree, MAX_INSTRUCTIONS - 1));
+            throw new IRegexLimitException(Limit.EXPANSION, Sizes.remembered().crossing(tree, MAX_INSTRUCTIONS - 1));
         }
         Builder builder = new Builder((int) size, generalCategory);
         builder.build(tree);
